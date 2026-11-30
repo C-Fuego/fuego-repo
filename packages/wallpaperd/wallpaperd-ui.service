@@ -1,0 +1,14 @@
+[Unit]
+Description=wallpaperd wallpaper manager
+PartOf=graphical-session.target
+After=graphical-session.target wallpaperd.service
+Wants=wallpaperd.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/wallpaperd ui
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=graphical-session.target

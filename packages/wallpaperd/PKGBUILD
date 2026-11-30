@@ -1,0 +1,73 @@
+# Maintainer: C-Fuego
+# The fork has no license of its own; niri-ipc is vendored under GPL-3.0.
+pkgname=wallpaperd
+pkgver=0.2.0
+pkgrel=1
+pkgdesc='Wayland wallpaper daemon for niri and Umbriel with Wallpaper Engine support'
+arch=('x86_64')
+url='https://github.com/C-Fuego/wallpaperd'
+# Upstream (Misari) publishes no license file, so no SPDX identifier applies.
+license=('unknown')
+_commit=70cd1ec6eadf6ed44eba99dd7d66e3e8010d8b28
+depends=(
+  'alsa-lib' 'at-spi2-core' 'cairo' 'dbus' 'expat' 'gcc-libs' 'glib2' 'glibc'
+  'libcups' 'libglvnd' 'libpulse' 'libx11' 'libxcb' 'libxcomposite'
+  'libxdamage' 'libxext' 'libxfixes' 'libxkbcommon' 'libxrandr' 'mesa'
+  'mpv' 'nspr' 'nss' 'pango' 'shaderc' 'systemd-libs' 'wayland'
+)
+makedepends=('rust' 'pkgconf' 'bzip2')
+optdepends=('steam: Wallpaper Engine Workshop content')
+options=(!strip)
+source=("${pkgname}-${pkgver}.tar.gz"
+  'wallpaperd.service'
+  'wallpaperd-ui.service'
+  'io.misari.wallpaper.desktop')
+sha256sums=('4acf0bfd9420e043dd9fe713bfa364c5f022694b5f81823fba27d33eef6e4cb5'
+  '479760453b2607569ad249852eb46663caefadf9a0bae6b80075b592b2d0f40d'
+  '0b920b9a42bd826c3ad2e05a3a6ed3d4de449bfc5b9c6dcda18c09d0d2b15d8f'
+  '79905a208ce81673203a3dba6abeb4f74fae77bb27178c838ea8f354a9f0a151')
+
+build() {
+  cd "${pkgname}-${pkgver}"
+  # cef-dll-sys downloads the CEF runtime on first use. Builders that already
+  # have a copy can point CEF_PATH at it to skip the 160 MiB download.
+  export CEF_PATH="${CEF_PATH:-${srcdir}/cef}"
+  cargo build --locked --release --features ui,web
+}
+
+package() {
+  cd "${pkgname}-${pkgver}"
+
+  install -Dm755 target/release/wallpaperd "${pkgdir}/usr/bin/wallpaperd"
+  install -Dm755 "$(find target/release/build -path '*/steamworks-sys/*/out/libsteam_api.so' -print -quit)" \
+    "${pkgdir}/usr/lib/wallpaperd/libsteam_api.so"
+
+  install -Dm644 "${srcdir}/wallpaperd.service" "${pkgdir}/usr/lib/systemd/user/wallpaperd.service"
+  install -Dm644 "${srcdir}/wallpaperd-ui.service" "${pkgdir}/usr/lib/systemd/user/wallpaperd-ui.service"
+  install -Dm644 "${srcdir}/io.misari.wallpaper.desktop" \
+    "${pkgdir}/usr/share/applications/io.misari.wallpaper.desktop"
+  install -Dm644 configs/wallpaperd.toml \
+    "${pkgdir}/usr/share/doc/${pkgname}/wallpaperd.toml"
+
+  # The binary's rpath is $ORIGIN/../lib/wallpaperd/web, so the CEF runtime
+  # must live exactly here; the CEF host re-executes the same binary.
+  local cef="${pkgdir}/usr/lib/wallpaperd/web"
+  install -d "${cef}"
+  install -Dm755 target/release/build/libcef.so "${cef}/libcef.so"
+  install -Dm755 target/release/build/libvk_swiftshader.so "${cef}/libvk_swiftshader.so"
+  install -Dm755 target/release/build/chrome-sandbox "${cef}/chrome-sandbox"
+  install -m644 target/release/build/chrome_100_percent.pak \
+    target/release/build/chrome_200_percent.pak \
+    target/release/build/resources.pak \
+    target/release/build/icudtl.dat \
+    target/release/build/v8_context_snapshot.bin \
+    target/release/build/vk_swiftshader_icd.json \
+    target/release/build/LICENSE.txt \
+    "${cef}/"
+  cp -a target/release/build/locales "${cef}/locales"
+
+  install -Dm644 vendor/niri-ipc/LICENSE \
+    "${pkgdir}/usr/share/licenses/${pkgname}/niri-ipc/LICENSE"
+  install -Dm644 "${cef}/LICENSE.txt" \
+    "${pkgdir}/usr/share/licenses/${pkgname}/cef/LICENSE.txt"
+}

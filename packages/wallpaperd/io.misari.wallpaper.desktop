@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Wallpapers
+GenericName=Wallpaper Manager
+Comment=Browse and apply wallpapers
+Exec=wallpaperd ui
+Icon=preferences-desktop-wallpaper
+Terminal=false
+Categories=Settings;DesktopSettings;
+StartupWMClass=io.misari.wallpaper

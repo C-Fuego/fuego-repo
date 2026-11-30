@@ -1,0 +1,10 @@
+# The package bundles the upstream CEF runtime under /usr/lib/wallpaperd/web.
+# Namcap reasons about system packages only and cannot see that payload:
+#   rpath / runpath  needed at runtime to resolve libcef.so and the bundled
+#                    libsteam_api.so next to the binary
+#   sodepends        libsteam_api.so is shipped inside the package payload
+#   unstripped-...   CEF's prebuilt libraries are installed without stripping
+rpath
+runpath
+sodepends
+unstripped-binary-or-object
