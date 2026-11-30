@@ -37,6 +37,7 @@ pkgbase = wallpaperd
 	depends = wayland
 	optdepends = steam: Wallpaper Engine Workshop content
 	options = !strip
+	options = !lto
 	source = wallpaperd-0.2.0.tar.gz
 	source = wallpaperd.service
 	source = wallpaperd-ui.service

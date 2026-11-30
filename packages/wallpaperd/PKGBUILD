@@ -17,7 +17,9 @@ depends=(
 )
 makedepends=('rust' 'pkgconf' 'bzip2')
 optdepends=('steam: Wallpaper Engine Workshop content')
-options=(!strip)
+# makepkg's LTOFLAGS would compile ring's C/assembly to bitcode, which the
+# Rust link cannot resolve; CEF's prebuilt libraries must not be stripped.
+options=(!strip !lto)
 source=("${pkgname}-${pkgver}.tar.gz"
   'wallpaperd.service'
   'wallpaperd-ui.service'
