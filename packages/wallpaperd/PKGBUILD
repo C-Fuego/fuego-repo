@@ -2,13 +2,13 @@
 # The fork has no license of its own; niri-ipc is vendored under GPL-3.0.
 pkgname=wallpaperd
 pkgver=0.2.0
-pkgrel=1
+pkgrel=2
 pkgdesc='Wayland wallpaper daemon for niri and Umbriel with Wallpaper Engine support'
 arch=('x86_64')
 url='https://github.com/C-Fuego/wallpaperd'
 # Upstream (Misari) publishes no license file, so no SPDX identifier applies.
 license=('unknown')
-_commit=70cd1ec6eadf6ed44eba99dd7d66e3e8010d8b28
+_commit=20405cf
 depends=(
   'alsa-lib' 'at-spi2-core' 'cairo' 'dbus' 'expat' 'gcc-libs' 'glib2' 'glibc'
   'libcups' 'libglvnd' 'libpulse' 'libx11' 'libxcb' 'libxcomposite'
@@ -24,7 +24,7 @@ source=("${pkgname}-${pkgver}.tar.gz"
   'wallpaperd.service'
   'wallpaperd-ui.service'
   'io.misari.wallpaper.desktop')
-sha256sums=('4acf0bfd9420e043dd9fe713bfa364c5f022694b5f81823fba27d33eef6e4cb5'
+sha256sums=('c395fb36187e18f73cccb2581523c8d97a476db13db6e30d9f65c22017689818'
   '479760453b2607569ad249852eb46663caefadf9a0bae6b80075b592b2d0f40d'
   '0b920b9a42bd826c3ad2e05a3a6ed3d4de449bfc5b9c6dcda18c09d0d2b15d8f'
   '79905a208ce81673203a3dba6abeb4f74fae77bb27178c838ea8f354a9f0a151')
