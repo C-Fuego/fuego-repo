@@ -4,7 +4,7 @@
 # curl -sSf https://dl.google.com/linux/chrome/deb/dists/stable/main/binary-amd64/Packages | grep -A1 "Package: google-chrome-canary" | awk '/Version/{print $2}' | cut -d '-' -f1
 pkgname=google-chrome-canary
 pkgver=161.0.8200.0
-pkgrel=1
+pkgrel=2
 pkgdesc="The popular web browser by Google (Canary Channel)"
 arch=('x86_64')
 url="https://www.google.com/chrome"

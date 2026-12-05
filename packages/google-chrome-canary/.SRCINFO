@@ -1,7 +1,7 @@
 pkgbase = google-chrome-canary
 	pkgdesc = The popular web browser by Google (Canary Channel)
 	pkgver = 161.0.8200.0
-	pkgrel = 1
+	pkgrel = 2
 	url = https://www.google.com/chrome
 	install = google-chrome-canary.install
 	arch = x86_64
