@@ -1,4 +1,4 @@
 track = "aur"
 strategy = "binary"
 url = "https://aur.archlinux.org/uu-remote-linux-bin.git"
-commit = "2c5a8f9354937fc9d123b34cf8529b9278f87554"
+commit = "f6cf7fdeb9e8d8ce14c5bfdb80b76f962a42e7d6"
