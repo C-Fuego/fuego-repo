@@ -24,6 +24,13 @@ fail() {
 # llama.cpp-cuda and ggml-cuda-git both provide libggml, while llama.cpp-cuda
 # explicitly conflicts with libggml.  Such pairs cannot be installed
 # together, so the duplicate SONAME is not an integrity error.
+#
+# Separately, libraries shipped inside a private application payload
+# (e.g. /opt/<pkg>, loaded through the application's own rpath) never enter
+# the system loader namespace, so a shared SONAME there is expected: two
+# independent Electron/Chromium apps each bundling libvulkan.so.1 or
+# libvk_swiftshader.so must not be reported as a collision.  Only libraries
+# exposed on the system library path are subject to the uniqueness check.
 relation_name() {
   printf '%s\n' "$1" | sed -E 's/[<>=].*$//'
 }
@@ -60,6 +67,14 @@ packages_are_mutually_exclusive() {
   return 1
 }
 
+is_system_library_path() {
+  local dir="${1%/*}"
+  case "$dir" in
+    usr/lib|usr/lib64|lib|lib64) return 0 ;;
+  esac
+  return 1
+}
+
 mapfile -t package_files < <(
   find "$repository_dir" -maxdepth 1 -type f -name '*.pkg.tar.zst' -print | sort
 )
@@ -77,6 +92,10 @@ for package_file in "${package_files[@]}"; do
   tmpdir="$(mktemp -d)"
   tar -xf "$package_file" -C "$tmpdir"
   while IFS= read -r -d '' elf; do
+    elf_rel="${elf#"$tmpdir"/}"
+    if ! is_system_library_path "$elf_rel"; then
+      continue
+    fi
     while IFS= read -r soname; do
       [[ -n "$soname" ]] || continue
       if [[ -n "${soname_owner[$soname]:-}" &&

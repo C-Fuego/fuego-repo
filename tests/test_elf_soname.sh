@@ -88,4 +88,35 @@ cp "$tmp/fixture-alternative-1-1-x86_64.pkg.tar.zst" \
   "$tmp/repository/fixture-alternative-1-1-x86_64.pkg.tar.zst"
 "$root/scripts/verify-repository-elf.sh" "$tmp/repository"
 
+# System library directories stay strict: two packages exposing the same
+# SONAME on the loader path, with no mutual-exclusivity, must still fail.
+make_repo_package "fixture-dupe-a" ""
+make_repo_package "fixture-dupe-b" ""
+mkdir -p "$tmp/repository-system-dupes"
+cp "$tmp/fixture-dupe-a-1-1-x86_64.pkg.tar.zst" \
+  "$tmp/fixture-dupe-b-1-1-x86_64.pkg.tar.zst" "$tmp/repository-system-dupes/"
+if "$root/scripts/verify-repository-elf.sh" "$tmp/repository-system-dupes"; then
+  echo 'ELF verifier accepted a duplicate SONAME in a system library dir' >&2
+  exit 1
+fi
+
+# Private /opt payloads are exempt: two apps each bundling the same SONAME
+# under their own /opt/<pkg> dir must not collide (each loads via its own rpath).
+make_opt_package() {
+  local name="$1"
+  local staging="$tmp/opt-$name"
+  mkdir -p "$staging/opt/$name"
+  cp "$tmp/lib/libfixture.so.999" "$staging/opt/$name/libfixture.so.999"
+  printf '%s\n' "pkgname = $name" "pkgbase = $name" "pkgver = 1" \
+    "pkgrel = 1" "arch = x86_64" > "$staging/.PKGINFO"
+  tar --zstd --create --file "$tmp/$name-1-1-x86_64.pkg.tar.zst" \
+    --directory "$staging" .PKGINFO opt
+}
+make_opt_package "opt-app-one"
+make_opt_package "opt-app-two"
+mkdir -p "$tmp/repository-opt"
+cp "$tmp/opt-app-one-1-1-x86_64.pkg.tar.zst" \
+  "$tmp/opt-app-two-1-1-x86_64.pkg.tar.zst" "$tmp/repository-opt/"
+"$root/scripts/verify-repository-elf.sh" "$tmp/repository-opt"
+
 printf 'ELF SONAME fault-injection test passed.\n'
