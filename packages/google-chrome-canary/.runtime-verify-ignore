@@ -1,0 +1,6 @@
+# 上游 Google 构建的 chrome deb 里带着 libqt5_shim.so / libqt6_shim.so,
+# 它们在检测到对应 Qt 桌面环境时才 dlopen 系统 Qt 库,没装 Qt 的机器上
+# Chrome 照常运行,所以 AUR 并不把 Qt 列为依赖。ldd 对这两个可选 shim 必然
+# 报 unresolved-library,这是设计如此,不是包损坏。
+unresolved-library: .*/libqt5_shim\.so: libQt5Core\.so\.5,libQt5Gui\.so\.5,libQt5Widgets\.so\.5
+unresolved-library: .*/libqt6_shim\.so: libQt6Core\.so\.6,libQt6Gui\.so\.6,libQt6Widgets\.so\.6
