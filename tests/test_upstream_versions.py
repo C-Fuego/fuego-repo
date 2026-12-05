@@ -18,24 +18,12 @@ pkgver_from_pkgbuild = _MODULE.pkgver_from_pkgbuild
 validate_new_versions = _MODULE.validate_new_versions
 
 class UpstreamVersionTests(unittest.TestCase):
-    def test_all_requested_packages_have_sources(self):
+    def test_nvchecker_tracked_set_is_currently_empty(self):
+        # quirc / mpeghdec / svt-jpeg-xs-git 已从仓库移除,nvchecker 追踪集现在
+        # 应为空;将来新增带 .nvchecker.toml 的包时须有意识地更新这份期望值。
         definitions, baselines = load_definitions(ROOT)
-        expected = {'quirc', 'mpeghdec', 'svt-jpeg-xs-git'}
-        self.assertEqual(expected, set(definitions))
-        self.assertEqual(expected, set(baselines))
-
-    def test_git_pkgver_baseline_uses_short_commit_suffix(self):
-        definitions, baselines = load_definitions(ROOT)
-        # 与 packages/svt-jpeg-xs-git/PKGBUILD 的 pkgver 后缀同 commit 更新
-        # （2026-11-05：上游 01bc7cc，前值 e0940ac 已漂移）。
-        self.assertEqual('01bc7cc', baselines['svt-jpeg-xs-git'])
-        self.assertEqual('git', definitions['svt-jpeg-xs-git']['source'])
-        self.assertTrue(definitions['svt-jpeg-xs-git']['use_commit'])
-
-    def test_release_sources_are_not_aur_sources(self):
-        definitions, _ = load_definitions(ROOT)
-        self.assertEqual('github', definitions['quirc']['source'])
-        self.assertEqual('github', definitions['mpeghdec']['source'])
+        self.assertEqual(set(), set(definitions))
+        self.assertEqual(set(), set(baselines))
 
     def test_combined_config_writer_produces_valid_toml_and_baselines(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -50,11 +38,9 @@ class UpstreamVersionTests(unittest.TestCase):
             ], check=True, capture_output=True, text=True, env=env)
             config = tomllib.loads((tmp / 'sources.toml').read_text(encoding='utf-8'))
             oldver = json.loads((tmp / 'oldver.json').read_text(encoding='utf-8'))
-            expected = {'quirc', 'mpeghdec', 'svt-jpeg-xs-git'}
             self.assertIn('__config__', config)
             self.assertNotIn('keyfile', config['__config__'])
-            self.assertEqual(expected, set(oldver))
-            self.assertEqual('01bc7cc', oldver['svt-jpeg-xs-git'])
+            self.assertEqual(set(), set(oldver))
 
     def test_github_token_env_injects_keyfile_for_nvchecker(self):
         # runner IP 池打满匿名 60 req/h 配额导致 github source 403;有
