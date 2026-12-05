@@ -1,0 +1,4 @@
+track = "aur"
+url = "https://aur.archlinux.org/fcitx5-shorin-patched-git.git"
+commit = "e7d729b2d973d61244e2ee62c6afd4225aa8fd6b"
+strategy = "source"
