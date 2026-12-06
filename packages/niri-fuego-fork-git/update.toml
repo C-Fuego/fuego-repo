@@ -1,0 +1,4 @@
+track = "git-vcs"
+git = "https://github.com/C-Fuego/niri.git"
+on_update = "none"
+strategy = "source"
