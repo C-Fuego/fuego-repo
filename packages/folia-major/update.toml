@@ -1,0 +1,4 @@
+track = "aur"
+url = "https://aur.archlinux.org/folia-major.git"
+commit = "541a24a95a7e4c76bdebfd3d380425ed135bd52f"
+strategy = "source"

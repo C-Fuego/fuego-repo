@@ -75,6 +75,6 @@ class CleanChrootTests(unittest.TestCase):
         self.assertIn("previous repository package set", script)
         self.assertIn('fuego-repo-staging', script)
         self.assertIn('pacman -Syu --noconfirm --ask=4 "$package_name"', script)
-        self.assertIn('linuxqq-wayland-fix-git|folia', script)
+        self.assertIn('linuxqq-wayland-fix-git|folia|folia-rust', script)
 
 if __name__ == '__main__': unittest.main()

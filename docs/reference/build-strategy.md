@@ -27,7 +27,7 @@ strategy = "binary"
 
 | 策略 | 包 |
 |---|---|
-| `source` | fcitx5-wetypex, flyline, folia, mpeghdec, quirc, repo-manager, umbriel-fork, zbonsai, zclock, zeraora, ziglet, zlolcat, zmatrix, zpipes |
+| `source` | fcitx5-wetypex, flyline, folia-major, folia-rust, mpeghdec, quirc, repo-manager, umbriel-fork, zbonsai, zclock, zeraora, ziglet, zlolcat, zmatrix, zpipes |
 | `vcs` | linuxqq-wayland-fix-git, luciole-git, shorin-contrib-git, shorin-pac-git, svt-jpeg-xs-git |
 | `binary` | dsh-desktop-linux-bin, fuego-repo-keyring, magpie-bin, steamcommunity302, uu-remote-linux-bin |
 | `data` | ttf-jetbrains-maple-mono-xx-xx-xx |

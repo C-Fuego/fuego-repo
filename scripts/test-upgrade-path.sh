@@ -5,7 +5,7 @@ package_name="${PACKAGE_NAME:?PACKAGE_NAME is required}"
 new_dir="${1:?usage: test-upgrade-path.sh NEW_ARTIFACT_DIR OLD_REPOSITORY_DIR CACHE_DIR}"
 old_dir="${2:?}"
 cache_dir="${3:?}"
-case "$package_name" in linuxqq-wayland-fix-git|folia) ;; *) echo "Upgrade dry-run is scoped to linuxqq-wayland-fix-git (AUR-synced VCS) and folia (tag-tracking crate); skipping $package_name."; exit 0 ;; esac
+case "$package_name" in linuxqq-wayland-fix-git|folia|folia-rust) ;; *) echo "Upgrade dry-run is scoped to linuxqq-wayland-fix-git (AUR-synced VCS) and folia/folia-rust (tag-tracking crate); skipping $package_name."; exit 0 ;; esac
 new_pkg="$(find "$new_dir" -maxdepth 1 -type f -name '*.pkg.tar.zst' -print -quit)"
 [[ -n "$new_pkg" ]] || { echo "No newly built package in $new_dir" >&2; exit 2; }
 new_name="$(bsdtar -xOf "$new_pkg" .PKGINFO | awk -F ' = ' '$1 == "pkgname" {print $2; exit}')"

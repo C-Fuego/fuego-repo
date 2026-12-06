@@ -1,13 +1,16 @@
 # Maintainer: C-Fuego
 # x86_64-v3 优化包：从 TeChuouo520/Folia-rust 源码 cargo build 出 folia-app。
 # 由 CI 构建发布到 [fuego-repo]，也可本机 makepkg -si 编译。运行时资源（assets）与二进制同目录。
-pkgname=folia
+pkgname=folia-rust
 pkgver=0.1.3
 pkgrel=3
 pkgdesc="歌词可视化音乐播放器（Folia-rust，原生 Rust，x86-64-v3 优化）"
 arch=('x86_64')
 url="https://github.com/Techuouo520/Folia-rust"
 license=('AGPL-3.0-only')
+# 旧包名 folia 已被本包取代；同为歌词可视化播放器，二者提供同一个可执行文件。
+provides=('folia')
+conflicts=('folia')
 # Folia 运行所需动态库（音频/窗口/图形）——这些是运行期依赖
 depends=('gcc-libs' 'glibc' 'alsa-lib' 'dbus' 'libxkbcommon' 'mesa' 'vulkan-icd-loader' 'wayland' 'fontconfig')
 # 编译期依赖：rust 工具链 + pkgconf + python（构建脚本）+ X11/Wayland 头文件

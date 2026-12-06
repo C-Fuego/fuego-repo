@@ -1,4 +1,4 @@
-pkgbase = folia
+pkgbase = folia-rust
 	pkgdesc = 歌词可视化音乐播放器（Folia-rust，原生 Rust，x86-64-v3 优化）
 	pkgver = 0.1.3
 	pkgrel = 3
@@ -21,10 +21,12 @@ pkgbase = folia
 	depends = vulkan-icd-loader
 	depends = wayland
 	depends = fontconfig
+	provides = folia
+	conflicts = folia
 	options = !strip
 	options = !debug
 	options = !lto
-	source = folia::git+https://github.com/Techuouo520/Folia-rust#tag=v0.1.3
+	source = folia-rust::git+https://github.com/Techuouo520/Folia-rust#tag=v0.1.3
 	sha256sums = SKIP
 
-pkgname = folia
+pkgname = folia-rust
