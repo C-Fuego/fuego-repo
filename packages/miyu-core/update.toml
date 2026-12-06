@@ -1,0 +1,4 @@
+track = "aur"
+url = "https://aur.archlinux.org/miyu-core.git"
+commit = "4cab5c5178e048d5764d3678733ccaf987f311af"
+strategy = "source"
