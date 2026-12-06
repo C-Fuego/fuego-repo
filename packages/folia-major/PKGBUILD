@@ -16,6 +16,8 @@ depends=(
     'ffmpeg'
 )
 makedepends=(
+# emoeem overlay: electron-builder builds the MNN runtime from source and needs cmake >= 3.24.
+    'cmake'
     'npm'
     'nvm'
     'git'

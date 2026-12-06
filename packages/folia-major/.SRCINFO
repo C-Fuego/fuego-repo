@@ -5,6 +5,7 @@ pkgbase = folia-major
 	url = https://folia-site.cielaniska.top/
 	arch = any
 	license = AGPL-3.0-only
+	makedepends = cmake
 	makedepends = npm
 	makedepends = nvm
 	makedepends = git
