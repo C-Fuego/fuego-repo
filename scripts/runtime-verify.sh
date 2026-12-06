@@ -271,9 +271,13 @@ verify_package() {
         listing="$(list_payload "$package_name")"
         target=""
         if [[ -z "$listing" ]]; then
-            note_failure "$package_name" "not-installed" "pacman -Ql produced no files"
-            return
+            if ! pacman -Q "$package_name" >/dev/null 2>&1; then
+                note_failure "$package_name" "not-installed" "pacman -Q failed"
+                return
+            fi
+            printf 'Verified %s as an installed dependency-only metapackage.\n' "$package_name"
         fi
+        # Missing runtime dependencies must also be checked for a metapackage.
         # Missing runtime dependencies.
         local missing
         missing="$(pacman -T "$package_name" 2>/dev/null || true)"

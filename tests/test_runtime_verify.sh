@@ -6,7 +6,6 @@
 # library whose SONAME disagrees with its file name, an executable with an
 # unresolved runtime library, and a world-writable file.
 set -Eeuo pipefail
-
 root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 readonly root
 
@@ -18,6 +17,7 @@ fail() {
 command -v gcc >/dev/null 2>&1 || { printf 'gcc is required for this test; skipping.\n'; exit 0; }
 
 work="$(mktemp -d)"
+export PATH="$work/mock-bin:$PATH"
 trap 'rm -rf "$work"' EXIT
 
 pack() {
@@ -31,7 +31,7 @@ pack() {
     )
 }
 
-printf '%s\n' '1/3: a broken package is rejected with the exact failure classes'
+printf '%s\n' '1/5: a broken package is rejected with the exact failure classes'
 
 pkg="$work/broken"
 mkdir -p "$pkg/usr/bin" "$pkg/usr/lib" "$pkg/etc"
@@ -73,7 +73,7 @@ if report["status"] != "fail":
 print(f"  detected: {sorted(checks)}")
 PY
 
-printf '%s\n' '2/3: a healthy package passes'
+printf '%s\n' '2/5: a healthy package passes'
 ok="$work/ok"
 mkdir -p "$ok/usr/bin" "$ok/usr/lib"
 cp /usr/bin/true "$ok/usr/bin/ok-true"
@@ -95,13 +95,37 @@ pack "$ok" "$work/okfixture.pkg.tar.zst"
 bash "$root/scripts/runtime-verify.sh" --file "$work/okfixture.pkg.tar.zst" >/dev/null ||
     fail 'a healthy package failed runtime verification'
 
-printf '%s\n' '3/3: smoke manifest expectations are enforced'
+printf '%s\n' '3/5: smoke manifest expectations are enforced'
 smoke="$work/smoke"
 mkdir -p "$smoke/usr/bin"
 printf 'pkgname = repo-manager\npkgver = 1.0-1\narch = x86_64\n' >"$smoke/.PKGINFO"
 pack "$smoke" "$work/smokefixture.pkg.tar.zst"
 if bash "$root/scripts/runtime-verify.sh" --file "$work/smokefixture.pkg.tar.zst" >/dev/null 2>&1; then
     fail 'a package missing its declared binaries passed verification'
+fi
+
+printf '%s\n' '4/5: an installed dependency-only metapackage passes, missing deps still fail'
+mkdir -p "$work/mock-bin"
+cat > "$work/mock-bin/pacman" <<'EOF'
+#!/usr/bin/env bash
+case "$1 $2" in
+    -Ql*) exit 0 ;;
+    '-Q metafixture') exit 0 ;;
+    '-T metafixture') [[ -z ${META_MISSING:-} ]] || printf '%s\n' miyu-core miyu-tui ;;
+    '-Qkk metafixture') exit 0 ;;
+    *) exit 1 ;;
+esac
+EOF
+chmod +x "$work/mock-bin/pacman"
+bash "$root/scripts/runtime-verify.sh" --package metafixture >/dev/null ||
+    fail 'an installed dependency-only metapackage failed runtime verification'
+if META_MISSING=1 bash "$root/scripts/runtime-verify.sh" --package metafixture >/dev/null 2>&1; then
+    fail 'a metapackage with missing runtime dependencies passed verification'
+fi
+
+printf '%s\n' '5/5: an actually uninstalled package still fails'
+if bash "$root/scripts/runtime-verify.sh" --package absentfixture >/dev/null 2>&1; then
+    fail 'an uninstalled package passed runtime verification'
 fi
 
 printf '%s\n' 'All runtime verification tests passed.'
