@@ -1,4 +1,5 @@
 # Maintainer: SHORiN <shorin@users.noreply.github.com>
+# Published together with the other miyu packages so the dependency closure resolves from this repository.
 #
 # Miyu 的终端：装 GitHub Release 上的 tui-<版本>-<系统>.tar.gz（分包名照包编号）。版本照它自己的清单，
 # 和核心的不一样；下载地址照核心的发版标签。
