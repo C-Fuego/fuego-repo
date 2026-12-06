@@ -1,5 +1,4 @@
 # Maintainer: SHORiN <shorin@users.noreply.github.com>
-# Published together with the other miyu packages so the dependency closure resolves from this repository.
 #
 # Miyu 的核心和命令行：装 GitHub Release 上的 miyu-core-<版本>-<系统>.tar.gz。
 # 这个文件是模板（AUR 和 Release 里的 pacman 包共用一份），由 `cargo xtask packaging`（AUR，channel 填 aur）或者

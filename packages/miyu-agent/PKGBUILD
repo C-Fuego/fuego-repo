@@ -1,5 +1,4 @@
 # Maintainer: SHORiN <shorin@users.noreply.github.com>
-# Published together with the other miyu packages so the dependency closure resolves from this repository.
 #
 # Miyu 的终端版：不带文件，只依赖同一版的核心和终端。要托盘和网页的装 miyu-agent-desktop。
 # 这个文件是模板（AUR 和 Release 里的 pacman 包共用一份），由 `cargo xtask packaging` 或者 `cargo xtask linux-packages` 填好版本再用；
