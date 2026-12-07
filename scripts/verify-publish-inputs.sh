@@ -172,6 +172,19 @@ for pkg in "$incoming"/*/*.pkg.tar.zst "$incoming"/*.pkg.tar.zst; do
             fi
         fi
         if [[ -n "$resolved_suffix" ]]; then
+            # 解析出的版本与已发布版本恰好相同：上游 pkgver() 的提交没动（或者
+            # 构建前 bump 的 pkgrel 被 makepkg 的重置掉回了 1），重建出来只是
+            # builddate 不同。文件名一旦发布就不可变，R2 会拒绝同名不同字节的
+            # 上传并让整批发布失败（linuxqq-wayland-fix-git r133.e45408c-1，
+            # 2026-12-07）；这种空转既不能升级谁也不是倒退，挪出待发布目录。
+            if [[ "$already_published" == yes ]]; then
+                skipped_dir="$incoming/skipped-noop"
+                mkdir -p "$skipped_dir"
+                mv -- "$pkg" "$skipped_dir/"
+                printf 'SKIP no-op publish for %s: resolved git pkgver %s is already published; moved to %s\n' \
+                    "$name" "$actual" "$skipped_dir" >&2
+                continue
+            fi
             printf 'Accepted resolved git pkgver for %s: %s (template=%s)\n' "$name" "$actual" "$expected"
             continue
         fi
@@ -234,7 +247,18 @@ for pkg in "$incoming"/*/*.pkg.tar.zst "$incoming"/*.pkg.tar.zst; do
     fi
     # 同版本重发只响不拦：发布是全有全无，不能因为一个静态包没 bump pkgrel 就
     # 让整批（比如同批的另一个修复）发不出去。VCS 包重建后版本号不变是正常
-    # 空转，连响都不必响。
+    # 空转，但产物不能留在 incoming：文件名一旦发布就不可变，重建出来只有
+    # builddate 不同的字节会被 R2 拒绝覆盖，整批发布跟着失败。挪去
+    # skipped-noop，让同批其他包照常发。
+    if [[ "$already_published" == yes ]] \
+        && grep -qE '^pkgver\(\)[[:space:]]*\{' "${root}/packages/${name}/PKGBUILD"; then
+        skipped_dir="$incoming/skipped-noop"
+        mkdir -p "$skipped_dir"
+        mv -- "$pkg" "$skipped_dir/"
+        printf 'SKIP no-op publish for %s: %s is already published; moved to %s\n' \
+            "$name" "$actual" "$skipped_dir" >&2
+        continue
+    fi
     if [[ "$already_published" == yes ]] \
         && ! grep -qE '^pkgver\(\)[[:space:]]*\{' "${root}/packages/${name}/PKGBUILD"; then
         printf 'WARNING: %s %s is already published; this publish cannot upgrade anyone (bump pkgrel if the content changed)\n' \
