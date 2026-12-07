@@ -70,8 +70,10 @@ while IFS= read -r -d '' package; do
     cp -f -- "$package" "$repo_dir/"
 done < <(find "$old_dir" -maxdepth 1 -type f -name '*.pkg.tar.zst' -print0)
 if [[ -n "$old_pkg" ]]; then
-    mkdir -p "$work/root/tmp"
-    cp -f -- "$old_pkg" "$work/root/tmp/old.pkg.tar.zst"
+    # 不放 /tmp：systemd-nspawn 默认在容器里给 /tmp 挂 tmpfs（size=10%），
+    # 宿主侧写进 root/tmp 的文件在容器里直接被盖掉，pacman -U 只会报
+    # "could not find or read package"（2026-12-07 run 47749962069）。
+    cp -f -- "$old_pkg" "$work/root/old.pkg.tar.zst"
 fi
 new_pkgname="$(bsdtar -xOf "$new_pkg" .PKGINFO | awk -F ' = ' '$1 == "pkgname" {print $2; exit}')"
 [[ -n "$new_pkgname" ]] || { echo "Missing pkgname in $new_pkg" >&2; exit 2; }
@@ -115,7 +117,7 @@ for dependency in ${dependencies[@]+"${dependencies[@]}"}; do
     exit 1
 done
 # Install the old private release first to exercise the upgrade transaction.
-arch-nspawn -c "$cache_dir/pacman" "$work/root" pacman -U --noconfirm ${assume_installed[@]+"${assume_installed[@]}"} /tmp/old.pkg.tar.zst
+arch-nspawn -c "$cache_dir/pacman" "$work/root" pacman -U --noconfirm ${assume_installed[@]+"${assume_installed[@]}"} /old.pkg.tar.zst
 # conflicts 移除问题在 --noconfirm 下照默认答 N,事务直接失败(--ask=4 与
 # build-in-arch.sh 的 pacman 垫片同语义:一次性容器里自动接受冲突移除)。
 arch-nspawn -c "$cache_dir/pacman" "$work/root" pacman -Syu --noconfirm --ask=4 ${assume_installed[@]+"${assume_installed[@]}"} "$package_name"

@@ -17,6 +17,7 @@ while [[ "${1:-}" == -* ]]; do
   if [[ "$1" == -c ]]; then shift; fi
   shift
 done
+chroot_root="$1"
 shift # chroot root
 printf '%s\n' "$*" >> "$MOCK_LOG"
 if [[ "$1" == pacman ]]; then
@@ -29,7 +30,11 @@ if [[ "$1" == pacman ]]; then
       target="${*: -1}"
       touch "$MOCK_STATE/$target"
       ;;
-    -U) touch "$MOCK_STATE/linuxqq-wayland-fix-git" ;;
+    -U)
+      # 旧包必须真在 chroot 里（/tmp 会被 nspawn 的 tmpfs 遮住，所以不能放 /tmp）。
+      [[ -f "$chroot_root${*: -1}" ]] || { echo "old package missing in chroot: ${*: -1}" >&2; exit 1; }
+      touch "$MOCK_STATE/linuxqq-wayland-fix-git"
+      ;;
     -Qq) ls "$MOCK_STATE" ;;
     -Q)
       package="${2:-}"
@@ -60,7 +65,7 @@ make_pkg "$tmp/old" linuxqq-wayland-fix-git 1.0-1 'glibc>=2.0'
 make_pkg "$tmp/new" linuxqq-wayland-fix-git 1.1-1
 PACKAGE_NAME=linuxqq-wayland-fix-git PATH="$tmp/bin:$PATH" bash "$script" "$tmp/new" "$tmp/old" "$tmp/cache" > "$tmp/normal.out" || { cat "$tmp/normal.out"; exit 1; }
 grep -q 'UPGRADE_PATH=PASS: linuxqq-wayland-fix-git' "$tmp/normal.out"
-grep -q 'pacman -U --noconfirm /tmp/old.pkg.tar.zst' "$MOCK_LOG"
+grep -q 'pacman -U --noconfirm /old.pkg.tar.zst' "$MOCK_LOG"
 # Tag-tracking package: folia lives in the published repository at an older
 # upstream tag and is upgraded onto the newer one, same package name.
 rm -f "$tmp/new"/*.pkg.tar.zst "$tmp/old"/*.pkg.tar.zst
