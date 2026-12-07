@@ -133,6 +133,24 @@ output="$(run_case)"
 grep -q 'Accepted resolved git pkgver for scx-scheds-git' <<<"$output"
 echo 'ok: base segments compare numerically (1.1.9 -> 1.1.10 is forward)'
 
+# tag 带前导 v 的项目（niri-sidebar-git：源码树 v0.3.0.r0.gc15f1e2，上游
+# v0.4.0 发布后构建解析出 v0.4.0.r0.g954f62e）：新 base 同样要放行。
+rm -f "$tmp/incoming"/*
+make_case niri-sidebar-git v0.3.0.r0.gc15f1e2 1 v0.4.0.r0.g954f62e-1 yes
+output="$(run_case)"
+grep -q 'Accepted resolved git pkgver for niri-sidebar-git' <<<"$output"
+echo 'ok: a new base version with a leading v prefix is accepted'
+
+# 同一个前缀方向也要反着守：更旧的 v 前缀 base 不放行。
+rm -f "$tmp/incoming"/*
+make_case niri-sidebar-git v0.4.0.r0.g954f62e 1 v0.3.0.r0.gc15f1e2-1 yes
+if output="$(run_case 2>&1)"; then
+    echo 'expected a backwards v-prefixed base version to fail' >&2
+    exit 1
+fi
+grep -q 'Publication mismatch for niri-sidebar-git' <<<"$output"
+echo 'ok: a v-prefixed base version moving backwards is rejected'
+
 # 持有 epoch 的 VCS 包跨 base 时，epoch 相同按 base 判方向。
 rm -f "$tmp/incoming"/*
 make_case epoch-git-demo 6:1.1.3.r522.gb5762c5ee 1 6:1.1.4.r5.g36dfc9419-1 yes

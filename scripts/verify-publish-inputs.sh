@@ -118,6 +118,9 @@ for pkg in "$incoming"/*/*.pkg.tar.zst "$incoming"/*.pkg.tar.zst; do
         # upstream release between two syncs (scx-scheds-git: 1.1.3.r522 in the
         # tree, 1.1.4.r5 in the artifact), and the bare "rN.<hash>" when
         # upstream has no conventional version number (linuxqq-wayland-fix-git).
+        # A tag may keep its leading "v" in pkgver (niri-sidebar-git: tree
+        # v0.3.0.r0.gc15f1e2, artifact v0.4.0.r0.g954f62e after upstream's
+        # v0.4.0 release), so the numeric base regexes below allow it too.
         # Strip the cached suffix for the first two; the whole version is the
         # resolved part for the third.
         template_base="${template_ver%%.r[0-9]*.g*}"
@@ -151,13 +154,13 @@ for pkg in "$incoming"/*/*.pkg.tar.zst "$incoming"/*.pkg.tar.zst; do
                 # 都不属于这里，前者已由上面同 base 分支接住。
                 actual_epoch=0
                 actual_base=""
-                if [[ "$actual_ver" =~ ^([0-9]+:)?([0-9]+(\.[0-9]+)*)\.r[0-9]+\.g[0-9a-f]+$ ]]; then
+                if [[ "$actual_ver" =~ ^v?([0-9]+:)?([0-9]+(\.[0-9]+)*)\.r[0-9]+\.g[0-9a-f]+$ ]]; then
                     actual_epoch="${BASH_REMATCH[1]%:}"
                     actual_base="${BASH_REMATCH[2]}"
                 fi
                 template_num=""
                 template_epoch=0
-                if [[ "$template_base" =~ ^([0-9]+:)?([0-9]+(\.[0-9]+)*)$ ]]; then
+                if [[ "$template_base" =~ ^v?([0-9]+:)?([0-9]+(\.[0-9]+)*)$ ]]; then
                     template_epoch="${BASH_REMATCH[1]%:}"
                     template_num="${BASH_REMATCH[2]}"
                 fi
