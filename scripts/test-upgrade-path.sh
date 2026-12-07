@@ -97,11 +97,27 @@ arch-nspawn -c "$cache_dir/pacman" "$work/root" pacman -Syu --noconfirm
 # plain same-name transaction: install the old private release, then let pacman
 # upgrade it to the artifact built in this run.
 mapfile -t dependencies < <(bsdtar -xOf "$old_pkg" .PKGINFO | awk -F ' = ' '$1 == "depend" {print $2}')
-if ((${#dependencies[@]} > 0)); then arch-nspawn -c "$cache_dir/pacman" "$work/root" pacman -S --needed --noconfirm "${dependencies[@]}"; fi
+# 有些依赖只存在于 AUR（linuxqq-wayland-fix-git 依赖 AUR 的 linuxqq），干净
+# chroot 的仓库里没有。它们是测试环境的缺口，不是升级路径的问题：装不上就
+# 用 --assume-installed 假装满足，并大声记一笔，否则预检会被一个 AUR 包
+# 挡住（2026-12-07 run 47748814142: target not found: linuxqq）。
+assume_installed=()
+for dependency in ${dependencies[@]+"${dependencies[@]}"}; do
+    if output="$(arch-nspawn -c "$cache_dir/pacman" "$work/root" pacman -S --needed --noconfirm "$dependency" 2>&1)"; then
+        continue
+    fi
+    if grep -q "target not found" <<<"$output"; then
+        printf '::warning::Dependency %s is not available in the chroot repositories; assuming it installed for the dry run.\n' "$dependency" >&2
+        assume_installed+=(--assume-installed "$dependency")
+        continue
+    fi
+    printf '%s\n' "$output" >&2
+    exit 1
+done
 # Install the old private release first to exercise the upgrade transaction.
-arch-nspawn -c "$cache_dir/pacman" "$work/root" pacman -U --noconfirm /tmp/old.pkg.tar.zst
+arch-nspawn -c "$cache_dir/pacman" "$work/root" pacman -U --noconfirm ${assume_installed[@]+"${assume_installed[@]}"} /tmp/old.pkg.tar.zst
 # conflicts 移除问题在 --noconfirm 下照默认答 N,事务直接失败(--ask=4 与
 # build-in-arch.sh 的 pacman 垫片同语义:一次性容器里自动接受冲突移除)。
-arch-nspawn -c "$cache_dir/pacman" "$work/root" pacman -Syu --noconfirm --ask=4 "$package_name"
+arch-nspawn -c "$cache_dir/pacman" "$work/root" pacman -Syu --noconfirm --ask=4 ${assume_installed[@]+"${assume_installed[@]}"} "$package_name"
 installed="$(arch-nspawn "$work/root" pacman -Q "$package_name")"
 printf 'UPGRADE_PATH=PASS: %s\n' "$installed"
