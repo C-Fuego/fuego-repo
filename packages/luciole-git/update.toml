@@ -1,4 +1,4 @@
 track = "aur"
 strategy = "vcs"
 url = "https://aur.archlinux.org/luciole-git.git"
-commit = "e4f0865885aa16285886ad1af98665c734193129"
+commit = "db297687cf713a523db4249942285cbcd08b92d2"
