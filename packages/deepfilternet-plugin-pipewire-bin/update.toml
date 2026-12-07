@@ -1,0 +1,4 @@
+track = "aur"
+url = "https://aur.archlinux.org/deepfilternet-plugin-pipewire-bin.git"
+commit = "90626a6e0a2996c7dc8bcd29a9d01e43711a2738"
+strategy = "source"
