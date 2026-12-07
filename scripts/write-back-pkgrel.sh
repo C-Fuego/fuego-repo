@@ -32,6 +32,9 @@ done
 declare -A bumped_rel=()
 shopt -s nullglob
 for package_file in "$incoming"/*/*.pkg.tar.zst; do
+    # skipped-noop 是验闸门判定的同版本空转，根本没发布：回写它的 pkgrel
+    # 会让源码树凭空领先仓库一个版本。
+    [[ "$package_file" == */skipped-noop/* ]] && continue
     pkginfo="$(bsdtar -xOf "$package_file" .PKGINFO)"
     pkgbase="$(printf '%s\n' "$pkginfo" | awk -F ' = ' '$1 == "pkgbase" {print $2; exit}')"
     pkgname="$(printf '%s\n' "$pkginfo" | awk -F ' = ' '$1 == "pkgname" {print $2; exit}')"

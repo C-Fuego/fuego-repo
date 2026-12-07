@@ -100,7 +100,11 @@ sanitize_package_filenames() {
 }
 
 mapfile -d '' incoming_packages < <(
-    find "$incoming_dir" -type f -name '*.pkg.tar.zst' -print0 | sort -z
+    # skipped-noop 里的包是验闸门判定为「同版本空转」挪出来的（例如 VCS 包
+    # 重建出与已发布完全相同的版本），绝不能拷进仓库：它会覆盖同名已发布
+    # 文件的字节，publish-r2 随后会以「content differs」拒绝整批上传。
+    find "$incoming_dir" -type d -name skipped-noop -prune -o \
+        -type f -name '*.pkg.tar.zst' -print0 | sort -z
 )
 
 removal_packages=()

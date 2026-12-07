@@ -33,6 +33,11 @@ make_package "epoch-demo" "1:2.0"
 # Second package keeps SHA256SUMS valid after one asset is removed below, so
 # the missing asset is the only inconsistency verify-repository.sh can see.
 make_package "filler-demo" "1.0"
+# 闸门跳过的同版本空转包在 incoming/skipped-noop 下，不能拷进仓库：同名
+# 已发布文件的字节会被重建产物覆盖，publish-r2 随后拒绝整批上传。
+make_package "skip-demo" "2.0"
+mkdir -p "$temp/incoming/skipped-noop"
+mv "$temp/incoming/skip-demo-2.0-1-x86_64.pkg.tar.zst" "$temp/incoming/skipped-noop/"
 
 INCOMING_DIR="$temp/incoming" \
 REPOSITORY_DIR="$temp/repository" \
@@ -42,6 +47,7 @@ REPOSITORY_SERVER="file:///tmp/emoeem-test/x86_64" \
   bash "$root/scripts/create-repository.sh" >/dev/null
 
 [[ -f "$temp/repository/epoch-demo-1.2.0-1-x86_64.pkg.tar.zst" ]]
+[[ ! -f "$temp/repository/skip-demo-2.0-1-x86_64.pkg.tar.zst" ]]
 [[ -f "$temp/repository/emoeem.db" ]]
 [[ -f "$temp/repository/emoeem.files" ]]
 [[ -f "$temp/repository/emoeem.conf" ]]

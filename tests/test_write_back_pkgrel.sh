@@ -78,3 +78,14 @@ output="$(run_back)"
 grep -q 'SKIP ffmpeg-full: source pkgver 9.0.2 already differs from built 9.0.3' <<<"$output"
 grep -qx 'pkgrel=2.7' "$source_tree/packages/ffmpeg-full/PKGBUILD"
 echo 'ok: a moved upstream pkgver leaves the source tree pkgrel alone'
+
+# 闸门跳过的同版本空转包不能回写：它没有发布，回写会让源码树凭空领先仓库。
+mv "$tmp/incoming/ffmpeg-full" "$tmp/ffmpeg-full.keep"
+mkdir -p "$tmp/incoming/skipped-noop"
+: > "$tmp/incoming/skipped-noop/ffmpeg-full-9.0.2-2.9-x86_64.pkg.tar.zst"
+write_pkginfo 9.0.2-2.9
+output="$(run_back)"
+grep -q 'No pkgrel write-back needed.' <<<"$output"
+grep -qx 'pkgrel=2.7' "$source_tree/packages/ffmpeg-full/PKGBUILD"
+mv "$tmp/ffmpeg-full.keep" "$tmp/incoming/ffmpeg-full"
+echo 'ok: a skipped no-op package is not written back'

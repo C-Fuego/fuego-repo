@@ -20,5 +20,6 @@ while IFS= read -r -d '' file; do
         chosen_path["$name"]="$file"
         chosen_version["$name"]="$version"
     fi
-done < <(find "$incoming" -type f -name '*.pkg.tar.zst' -print0 | sort -z)
+done < <(find "$incoming" -type d -name skipped-noop -prune -o \
+    -type f -name '*.pkg.tar.zst' -print0 | sort -z)
 for name in "${!chosen_path[@]}"; do printf '%s\t%s\n' "$name" "${chosen_path[$name]}"; done | sort -k1,1

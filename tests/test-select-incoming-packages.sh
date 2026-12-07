@@ -16,8 +16,13 @@ printf 'pkgname = other\npkgver = 2.0-1\narch = any\n' > "$work/other/.PKGINFO"
 tar -cf "$work/incoming/demo-old/demo-1.9-1-any.pkg.tar.zst" -C "$work/old" .PKGINFO
 tar -cf "$work/incoming/demo-new/demo-1.10-1-any.pkg.tar.zst" -C "$work/new" .PKGINFO
 tar -cf "$work/incoming/other/other-2.0-1-any.pkg.tar.zst" -C "$work/other" .PKGINFO
+# 闸门跳过的同版本空转包不能参与选择。
+mkdir -p "$work/incoming/skipped-noop"
+printf 'pkgname = skipped\npkgver = 3.0-1\narch = any\n' > "$work/other/.PKGINFO"
+tar -cf "$work/incoming/skipped-noop/skipped-3.0-1-any.pkg.tar.zst" -C "$work/other" .PKGINFO
 output="$(bash "$root/scripts/select-incoming-packages.sh" "$work/incoming")"
 [[ "$(printf '%s\n' "$output" | wc -l)" == 2 ]]
+if [[ "$output" == *'skipped-3.0-1-any.pkg.tar.zst'* ]]; then printf 'a skipped no-op package was selected.\n' >&2; exit 1; fi
 [[ "$(printf '%s\n' "$output" | grep 'demo-1.10-1-any.pkg.tar.zst' | wc -l)" == 1 ]]
 if [[ "$output" == *'demo-1.9-1-any.pkg.tar.zst'* ]]; then printf 'older duplicate package was selected.\n' >&2; exit 1; fi
 printf 'Incoming package selection regression test passed.\n'
