@@ -1,0 +1,4 @@
+track = "aur"
+url = "https://aur.archlinux.org/hyprfm-git.git"
+commit = "f8890a50824fb78fda62fc07096eb7fce8509f4c"
+strategy = "vcs"
