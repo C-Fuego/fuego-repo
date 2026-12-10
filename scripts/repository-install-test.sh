@@ -60,6 +60,22 @@ if ! grep -qx "[$repository_name]" "$pacman_conf"; then
     rm -f "$trimmed"
 fi
 
+# Published packages carry the repository signature, and this disposable
+# container has never seen that key. The repository entry above is already
+# SigLevel = Never: this test proves the dependency closure, not provenance.
+# Without lowering the local-file level, pacman -U refuses every signed
+# artifact with "required key missing from keyring" and the gate can never
+# pass (issue #54, run 48473092016). Provenance is established when the
+# database is signed at publish time.
+if grep -q '^LocalFileSigLevel' "$pacman_conf"; then
+    sed -i 's|^LocalFileSigLevel.*|LocalFileSigLevel = Optional TrustAll|' "$pacman_conf"
+elif grep -q '^\[options\]' "$pacman_conf"; then
+    sed -i '0,/^\[options\]/s||[options]\nLocalFileSigLevel = Optional TrustAll|' "$pacman_conf"
+else
+    { printf '[options]\nLocalFileSigLevel = Optional TrustAll\n'; cat "$pacman_conf"; } >"${pacman_conf}.tmp"
+    mv "${pacman_conf}.tmp" "$pacman_conf"
+fi
+
 printf 'Refreshing package databases...\n'
 # This test must refresh repository metadata, but it must not upgrade the
 # disposable image's whole system. A full -Syu can chase package filenames that

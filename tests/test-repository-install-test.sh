@@ -64,6 +64,19 @@ grep -q 'Repository install test passed for 1 package' <<<"$output"
 grep -q -- '--assume-installed=linuxqq' "$MOCK_LOG"
 echo 'ok: external dependency is assumed installed and the install passes'
 
+# 发布包带仓库签名,而一次性容器没有那把钥匙。本地文件签名级别必须放行,
+# 否则 pacman -U 对每个已签名包报 "required key missing from keyring",
+# 闸门永远不过(issue #54, run 48473092016)。
+grep -q '^LocalFileSigLevel = Optional TrustAll$' "$tmp/pacman.conf"
+awk '/^\[options\]/{o=NR} /^LocalFileSigLevel/{l=NR} END{exit !(o && l && l>o)}' "$tmp/pacman.conf"
+echo 'ok: local file signatures are not verified inside the throwaway container'
+
+# 已有 LocalFileSigLevel 行时必须就地改写,不能重复追加。
+printf '[options]\nLocalFileSigLevel = Optional TrustAll\nArchitecture = auto\n' > "$tmp/pacman.conf"
+output="$(run_test linuxqq 1)"
+[[ "$(grep -c '^LocalFileSigLevel' "$tmp/pacman.conf")" == 1 ]]
+echo 'ok: an existing LocalFileSigLevel line is rewritten instead of duplicated'
+
 # provider 菜单把提示和告警拼成一行时,仍然要认出外部依赖(2026-11-25 全量发布)
 : > "$MOCK_LOG"
 output="$(run_test linuxqq 1 1)"
