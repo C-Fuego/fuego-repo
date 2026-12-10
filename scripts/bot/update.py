@@ -45,7 +45,7 @@ import subprocess
 import sys
 import tomllib
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -62,6 +62,16 @@ ON_UPDATE = decl.ON_UPDATE
 #: Exit code meaning "there is at least one update to carry".
 HAS_UPDATE = 10
 FAILED = 2
+
+#: How long after a scheduled occurrence a package still counts as due.
+#: GitHub delivers scheduled events late by an unbounded amount: the three
+#: recorded runs of upstream-bot.yml here started 45 minutes, 1h33m and 9h34m
+#: after their cron slot. An exact-minute match therefore selected nothing on
+#: every real run, so the bot never opened a pull request on its own. With a
+#: window this wide the default twice-daily schedule is due on both runs, which
+#: is what the workflow header documents; a package that wants a quieter
+#: cadence sets its own [schedule] and is still probed once per slot.
+DUE_GRACE_MINUTES = 720
 
 
 @dataclass(frozen=True)
@@ -107,9 +117,9 @@ def _cron_matches(field_text: str, value: int, minimum: int, maximum: int) -> bo
     return value in allowed
 
 
-def schedule_due(spec: UpdateSpec, now: datetime) -> bool:
-    """Test the current instant against a validated package-local cron."""
-    local = now.astimezone(ZoneInfo(spec.schedule_timezone))
+def _cron_matches_instant(spec: UpdateSpec, instant: datetime) -> bool:
+    """Does `instant` hit the spec's cron exactly, in the spec's timezone?"""
+    local = instant.astimezone(ZoneInfo(spec.schedule_timezone))
     minute, hour, day, month, weekday = spec.schedule_cron.split()
     cron_weekday = (local.weekday() + 1) % 7
     day_matches = _cron_matches(day, local.day, 1, 31)
@@ -126,6 +136,24 @@ def schedule_due(spec: UpdateSpec, now: datetime) -> bool:
         and _cron_matches(month, local.month, 1, 12)
         and calendar_matches
     )
+
+
+def schedule_due(spec: UpdateSpec, now: datetime) -> bool:
+    """Is `now` inside a scheduled window for this package?
+
+    GitHub's scheduled events are routinely late -- observed delays on this
+    repository run from 45 minutes to well over an hour, and the queueing
+    delay is not bounded. Matching the cron minute exactly therefore made
+    --due-only select nothing on every run: the workflow fires at 04:00Z and
+    16:00Z, the package default is 00:00/12:00 Asia/Shanghai, and the job
+    starts tens of minutes later. A package now counts as due for
+    DUE_GRACE after each occurrence; probing a package twice is harmless,
+    never probing it is not.
+    """
+    for offset in range(DUE_GRACE_MINUTES + 1):
+        if _cron_matches_instant(spec, now - timedelta(minutes=offset)):
+            return True
+    return False
 
 
 def read_specs(root: Path, only: set[str] | None = None, *,

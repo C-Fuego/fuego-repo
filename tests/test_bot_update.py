@@ -86,9 +86,30 @@ class PlanApplyTests(unittest.TestCase):
         self.assertTrue(any("track must be one of" in e for e in errors))
 
     def test_schedule_due_uses_package_timezone(self):
+        # 09:00 Asia/Shanghai is 01:00 UTC; the window opens at the slot and
+        # stays open for DUE_GRACE_MINUTES afterwards.
+        spec = _MODULE.UpdateSpec("demo", self.tmp, "git-tag", "https://example/x", schedule_cron="0 9 * * *", schedule_timezone="Asia/Shanghai")
+        utc = _MODULE.ZoneInfo("UTC")
+        self.assertFalse(_MODULE.schedule_due(spec, _MODULE.datetime(2026, 11, 22, 0, 0, tzinfo=utc)))
+        self.assertTrue(_MODULE.schedule_due(spec, _MODULE.datetime(2026, 11, 22, 1, 0, tzinfo=utc)))
+        self.assertTrue(_MODULE.schedule_due(spec, _MODULE.datetime(2026, 11, 22, 12, 59, tzinfo=utc)))
+        self.assertFalse(_MODULE.schedule_due(spec, _MODULE.datetime(2026, 11, 22, 13, 1, tzinfo=utc)))
+
+    def test_schedule_due_covers_late_github_schedules(self):
+        # Real scheduled runs of upstream-bot.yml started 45 minutes, 1h33m and
+        # 9h34m after their cron slot; --due-only selected nothing on all three.
         spec = _MODULE.UpdateSpec("demo", self.tmp, "git-tag", "https://example/x", schedule_cron="0 0,12 * * *", schedule_timezone="Asia/Shanghai")
-        self.assertTrue(_MODULE.schedule_due(spec, _MODULE.datetime(2026, 11, 22, 4, 0, tzinfo=_MODULE.ZoneInfo("UTC"))))
-        self.assertFalse(_MODULE.schedule_due(spec, _MODULE.datetime(2026, 11, 22, 5, 0, tzinfo=_MODULE.ZoneInfo("UTC"))))
+        for utc in ("2026-12-08T04:45:02", "2026-12-09T01:34:55", "2026-12-09T17:33:45"):
+            now = _MODULE.datetime.fromisoformat(utc).replace(tzinfo=_MODULE.ZoneInfo("UTC"))
+            self.assertTrue(_MODULE.schedule_due(spec, now), utc)
+
+    def test_schedule_due_respects_weekly_window(self):
+        # Monday 09:00 Asia/Shanghai stays due for the rest of that day only.
+        spec = _MODULE.UpdateSpec("demo", self.tmp, "git-tag", "https://example/x", schedule_cron="0 9 * * 1", schedule_timezone="Asia/Shanghai")
+        utc = _MODULE.ZoneInfo("UTC")
+        self.assertTrue(_MODULE.schedule_due(spec, _MODULE.datetime(2026, 11, 23, 5, 0, tzinfo=utc)))
+        self.assertFalse(_MODULE.schedule_due(spec, _MODULE.datetime(2026, 11, 24, 5, 0, tzinfo=utc)))
+        self.assertFalse(_MODULE.schedule_due(spec, _MODULE.datetime(2026, 11, 22, 5, 0, tzinfo=utc)))
 
     def test_schedule_validation_rejects_bad_table(self):
         self._make_package("demo", "pkgname=demo\npkgver=1.0\npkgrel=1\n", "", 'track = "git-tag"\ngit = "https://example/x"\nschedule = "nope"\n')
