@@ -155,8 +155,15 @@ def probe_tag_pin(directory: Path) -> PinProbe:
     pattern = re.search(r'(?m)^_tag=["\']?(?P<value>[^"\'\s]+)', 
                         (directory / "PKGBUILD").read_text(encoding="utf-8", errors="replace"))
     raw = pattern.group("value") if pattern else ""
-    tag = (raw.replace("${pkgver}", pkgver).replace("$pkgver", pkgver)
-           if raw else fragment.split("tag=", 1)[1].split("&")[0].strip())
+    if raw:
+        tag = raw
+    else:
+        tag = fragment.split("tag=", 1)[1].strip()
+    # git(1) puts source options after '?' (`#tag=1.2?signed`) and further
+    # fragment parameters after '&'. Neither is part of the tag name, and the
+    # tag itself may be written as `$pkgver` rather than through `_tag=`.
+    tag = tag.split("?", 1)[0].split("&", 1)[0].strip()
+    tag = tag.replace("${pkgver}", pkgver).replace("$pkgver", pkgver).strip()
     if not tag:
         return PinProbe(name, UNKNOWN, pkgver, None, url, "the tag could not be resolved")
     if not git_remote_tag(url, tag):
