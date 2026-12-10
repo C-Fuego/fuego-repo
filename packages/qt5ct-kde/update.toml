@@ -1,4 +1,0 @@
-track = "aur"
-url = "https://aur.archlinux.org/qt5ct-kde.git"
-commit = "6ca138827ee964d461cdfa63aa09a92a6f97991a"
-strategy = "source"
