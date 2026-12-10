@@ -1,0 +1,9 @@
+# 0 = no success cooldown for this package.
+#
+# The 24h default exists for packages that track a rolling dependency set:
+# ffmpeg-full rebuilt 31 times in 8 days when nothing upstream had moved.
+# wallpaperd links a stable set (libcups, mesa, glib2 ...) and is cheap to
+# rebuild, so a dependency that moves after a build should not wait a day for
+# the relink (issue #49: libcups 2.4.20-2 -> 2.4.21-1 was deferred for 24h
+# because an unrelated rebuild had just succeeded).
+0

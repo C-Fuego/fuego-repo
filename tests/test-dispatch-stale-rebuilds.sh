@@ -16,6 +16,14 @@ printf 'pkgname=demo-recent\n' > "$tmp/packages/demo-recent/PKGBUILD"
 # 窗口外成功 run 的包：age 已超过冷却，不得再挡 dispatch。
 mkdir -p "$tmp/packages/demo-ancient"
 printf 'pkgname=demo-ancient\n' > "$tmp/packages/demo-ancient/PKGBUILD"
+# 逐包冷却覆盖：.rebuild-cooldown 为 0 时，即使一小时前刚重建成功也必须 dispatch。
+mkdir -p "$tmp/packages/demo-nocool"
+printf 'pkgname=demo-nocool\n' > "$tmp/packages/demo-nocool/PKGBUILD"
+printf '# no cooldown\n0\n' > "$tmp/packages/demo-nocool/.rebuild-cooldown"
+# 非法取值必须拒绝，而不是猜一个数字。
+mkdir -p "$tmp/packages/demo-badcooldown"
+printf 'pkgname=demo-badcooldown\n' > "$tmp/packages/demo-badcooldown/PKGBUILD"
+printf 'forever\n' > "$tmp/packages/demo-badcooldown/.rebuild-cooldown"
 # Phase 3：策略不可本地重建的包，即使被塞进 stale 列表也不许 dispatch。
 mkdir -p "$tmp/packages/demo-repack" "$tmp/packages/demo-data"
 printf 'pkgname=demo-repack\n' > "$tmp/packages/demo-repack/PKGBUILD"
@@ -46,7 +54,7 @@ case "\${1:-}" in
         printf 'demo-active\tin_progress\t\n'
         ;;
       */runs/1/jobs*)
-        printf 'demo-failed\tcompleted\tfailure\ndemo-recent\tcompleted\tsuccess\ndemo-old\tcompleted\tsuccess\n'
+        printf 'demo-failed\tcompleted\tfailure\ndemo-recent\tcompleted\tsuccess\ndemo-old\tcompleted\tsuccess\ndemo-nocool\tcompleted\tsuccess\ndemo-badcooldown\tcompleted\tsuccess\n'
         ;;
       */runs/3/jobs*)
         printf 'demo-ancient\tcompleted\tsuccess\n'
@@ -60,7 +68,7 @@ esac
 MOCK
 chmod +x "$tmp/bin/gh"
 
-printf 'demo-active\ndemo-failed\ndemo-recent\ndemo-stale\ndemo-gone\ndemo-repack\ndemo-data\ndemo-ancient\n' > "$tmp/stale.txt"
+printf 'demo-active\ndemo-failed\ndemo-recent\ndemo-stale\ndemo-gone\ndemo-repack\ndemo-data\ndemo-ancient\ndemo-nocool\ndemo-badcooldown\n' > "$tmp/stale.txt"
 # 脚本按 CWD 相对路径找 packages/<pkg>/PKGBUILD(与 CI 在仓库根运行一致),
 # 所以在沙箱里执行。
 (
@@ -82,6 +90,15 @@ grep -q 'Dispatching stale packages: demo-stale,demo-ancient' "$GITHUB_STEP_SUMM
   { printf 'FAIL: an out-of-window success run still blocked the dispatch\n' >&2; grep 'Dispatching\|SKIP demo-ancient' "$GITHUB_STEP_SUMMARY" >&2; exit 1; }
 grep -q 'Dispatching stale packages: demo-stale' "$GITHUB_STEP_SUMMARY"
 grep -q 'gh workflow run build.yml .* -f packages=demo-stale' "$MOCK_LOG"
+# 逐包冷却覆盖：0 绕过冷却，非法值则拒绝并要求修文件。
+# 逐包冷却覆盖：0 绕过冷却，非法值则拒绝并要求修文件。dispatch 会把一批包
+# 拼进同一个 -f packages=a,b,c，所以按列表成员断言，而不是单独一条命令。
+grep -E 'gh workflow run build.yml' "$MOCK_LOG" | grep -q 'packages=[^ ]*demo-nocool'
+grep -q 'INVALID demo-badcooldown: .rebuild-cooldown must be a whole number of seconds' "$GITHUB_STEP_SUMMARY"
+if grep -E 'gh workflow run build.yml' "$MOCK_LOG" | grep -q 'demo-badcooldown'; then
+  printf 'FAIL: a package with an unreadable .rebuild-cooldown was dispatched\n' >&2
+  exit 1
+fi
 # dispatch 出的 packages= 列表必须不含 binary/data：它们既不单独 dispatch，
 # 也不能被拼进任何一次批量 dispatch。
 if grep -E 'gh workflow run build.yml' "$MOCK_LOG" | grep -Eq 'demo-repack|demo-data'; then
@@ -92,7 +109,7 @@ fi
 grep -q 'stale=demo-stale' "$GITHUB_OUTPUT"
 # 活跃、失败冷却、成功冷却中的包都不能从 stale 里消失：调用方靠 deferred
 # 区分「真的没问题」和「有漂移但暂缓」。
-grep -q 'deferred=demo-active,demo-failed,demo-recent' "$GITHUB_OUTPUT"
+grep -q 'deferred=demo-active,demo-failed,demo-recent,demo-badcooldown' "$GITHUB_OUTPUT"
 # 回归:第二层循环曾因变量名不匹配(_job_status vs job_status)在 set -u 下
 # 第一行数据就崩,SKIP/DEFER 全部失灵——脚本能走完并正确分类即证明已修。
 #

@@ -44,8 +44,35 @@ verify_delay="${DISPATCH_VERIFY_DELAY:-3}"
 # package per day; 0 disables the cooldown entirely.
 success_cooldown="${REBUILD_SUCCESS_COOLDOWN_SECONDS:-86400}"
 
-# 判定窗口（见 load_build_state）：默认 24h 冷却 -> 25h 查询窗口。
-state_window=$(( success_cooldown > 86400 ? success_cooldown + 3600 : 90000 ))
+# Per-package cooldown override: packages/<pkg>/.rebuild-cooldown holds seconds
+# (an optional '#' comment is allowed). The global value is tuned for packages
+# that track a rolling dependency set -- ffmpeg-full rebuilt 31 times in 8 days
+# before the cooldown existed -- while a package with a stable dependency set
+# should not sit out a whole day because one dependency moved after its last
+# build. Whether a package is in which group is a fact about the package, not
+# something the detector can infer, so the maintainer declares it.
+package_cooldown() { # <pkg>; prints seconds, returns 1 when the file is invalid
+    local file="packages/$1/.rebuild-cooldown" value
+    [[ -f "$file" ]] || { printf '%s\n' "$success_cooldown"; return 0; }
+    value="$(sed 's/#.*//' "$file" | tr -d '[:space:]')"
+    if [[ ! "$value" =~ ^[0-9]+$ ]]; then
+        printf 'INVALID %s: .rebuild-cooldown must be a whole number of seconds, got %q\n' \
+            "$1" "$value"
+        return 1
+    fi
+    printf '%s\n' "$value"
+}
+
+# 判定窗口（见 load_build_state）：默认 24h 冷却 -> 25h 查询窗口。逐包覆盖
+# 若比默认更长，窗口必须跟上，否则“刚成功过”会被时间过滤掉而变成重复 dispatch。
+max_cooldown="$success_cooldown"
+for cooldown_file in packages/*/.rebuild-cooldown; do
+    [[ -f "$cooldown_file" ]] || continue
+    declared="$(sed 's/#.*//' "$cooldown_file" | tr -d '[:space:]')"
+    [[ "$declared" =~ ^[0-9]+$ ]] || continue # reported when that package is examined
+    (( declared > max_cooldown )) && max_cooldown="$declared"
+done
+state_window=$(( max_cooldown > 86400 ? max_cooldown + 3600 : 90000 ))
 urgent_file="${STALE_URGENT_FILE:-}"
 
 runs_tsv="$(mktemp)"
@@ -161,9 +188,14 @@ while IFS= read -r pkg; do
   elif [[ -n "${last_success_pkg[$pkg]:-}" && -z "${urgent_pkg[$pkg]:-}" ]]; then
     last_success_at="${last_success_pkg[$pkg]}"
     age=$((now - last_success_at))
-    if ((success_cooldown > 0 && age < success_cooldown)); then
+    if ! cooldown="$(package_cooldown "$pkg")"; then
+      printf '%s\n' "$cooldown" | tee -a "$summary_file" >&2
+      deferred_pkg+=("$pkg")
+      continue
+    fi
+    if ((cooldown > 0 && age < cooldown)); then
       printf 'SKIP %s: rebuilt successfully %dh ago and no soname break is reported; cooling down for %dh.\n' \
-        "$pkg" "$((age / 3600))" "$((success_cooldown / 3600))" |
+        "$pkg" "$((age / 3600))" "$((cooldown / 3600))" |
         tee -a "$summary_file"
       deferred_pkg+=("$pkg")
       continue
