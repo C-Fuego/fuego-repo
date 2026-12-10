@@ -1,7 +1,7 @@
 pkgbase = niri-fuego-fork-git
 	pkgdesc = Niri fork with spicy Vulkan/HDR support and selected Shorin features
 	pkgver = 26.04.r0.gc26fa44d08c0
-	pkgrel = 2
+	pkgrel = 3
 	url = https://github.com/C-Fuego/niri
 	arch = x86_64
 	license = GPL-3.0-or-later

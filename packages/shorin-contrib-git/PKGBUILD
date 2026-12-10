@@ -3,7 +3,7 @@
 pkgname=shorin-contrib-git
 _pkgname=shorin-contrib
 pkgver=r97.bae65b8
-pkgrel=1
+pkgrel=2
 pkgdesc="Shorin's personal Arch Linux toolbox and system utilities (Subcommand version)"
 arch=('any')
 url="https://github.com/SHORiN-KiWATA/shorin-contrib"
