@@ -1,0 +1,8 @@
+# QQ bundles avsdk/librtmp.so, a third-party build that links against
+# libhogweed.so.6 and libnettle.so.8. Arch's nettle 4.0 no longer ships those
+# SONAMEs, so nothing can satisfy them on a current system. The library is only
+# dlopen()ed when QQ actually pushes an RTMP stream; normal use never loads it,
+# and QQ already falls back when the dlopen fails. Verified with the upstream
+# linuxqq package, where /opt/QQ/resources/app/avsdk/librtmp.so has the same
+# unresolved NEEDED entries.
+unresolved-library: .*/avsdk/librtmp\.so: libhogweed\.so\.6,libnettle\.so\.8
