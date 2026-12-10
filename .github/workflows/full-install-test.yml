@@ -46,8 +46,16 @@ jobs:
           mkdir -p published/x86_64 incoming
           aws --endpoint-url "${R2_ENDPOINT%/}" s3 cp --only-show-errors --no-progress --recursive \
             "s3://${R2_BUCKET}/${R2_PREFIX}/" incoming/
-          mv incoming/*.pkg.tar.zst published/x86_64/ 2>/dev/null || true
-          find incoming -maxdepth 1 -type f -not -name '*.pkg.tar.zst' -exec cp -t published/x86_64/ {} +
+          # The container needs the artifacts on both sides: /repository so
+          # pacman can fetch dependencies by URL, and /incoming because
+          # select-incoming-packages.sh picks the packages under test from
+          # there. Hard links keep a single copy on disk; the previous `mv`
+          # left /incoming empty and the test always died with "no valid
+          # incoming package files found under /incoming".
+          find incoming -maxdepth 1 -type f -name '*.pkg.tar.zst' \
+            -exec ln -f -t published/x86_64/ {} +
+          find incoming -maxdepth 1 -type f -not -name '*.pkg.tar.zst' \
+            -exec cp -t published/x86_64/ {} +
           count="$(find published/x86_64 -maxdepth 1 -type f -name '*.pkg.tar.zst' | wc -l)"
           [[ "$count" -gt 0 ]] || { echo 'No published packages downloaded.' >&2; exit 1; }
           [[ -s published/x86_64/fuego-repo.db ]] || { echo 'Published repository database missing.' >&2; exit 1; }
