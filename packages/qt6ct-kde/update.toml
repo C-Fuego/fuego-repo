@@ -1,0 +1,4 @@
+track = "aur"
+url = "https://aur.archlinux.org/qt6ct-kde.git"
+commit = "8c1003e13b7e7545e717273e0716f095f195bd13"
+strategy = "source"
