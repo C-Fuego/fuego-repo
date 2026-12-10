@@ -2,7 +2,7 @@
 # The fork has no license of its own; niri-ipc is vendored under GPL-3.0.
 pkgname=wallpaperd
 pkgver=0.2.0
-pkgrel=4
+pkgrel=5
 pkgdesc='Wayland wallpaper daemon for niri and Umbriel with Wallpaper Engine support'
 arch=('x86_64')
 url='https://github.com/C-Fuego/wallpaperd'
