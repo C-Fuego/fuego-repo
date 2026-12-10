@@ -74,7 +74,12 @@ class CleanChrootTests(unittest.TestCase):
         script = (ROOT / 'scripts/test-upgrade-path.sh').read_text()
         self.assertIn("previous repository package set", script)
         self.assertIn('fuego-repo-staging', script)
-        self.assertIn('pacman -Syu --noconfirm --ask=4 "$package_name"', script)
+        # Conflicts are auto-accepted in the disposable chroot (--ask=4). The
+        # dependency pre-pass may inject --assume-installed options between the
+        # policy flags and the target name, so assert the two halves separately
+        # rather than pinning the exact option sequence.
+        self.assertIn('pacman -Syu --noconfirm --ask=4', script)
+        self.assertRegex(script, r'pacman -Syu --noconfirm --ask=4 [^\n]*"\$package_name"')
         self.assertIn('linuxqq-wayland-fix-git|folia|folia-rust', script)
 
 if __name__ == '__main__': unittest.main()
