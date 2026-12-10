@@ -1,0 +1,4 @@
+track = "aur"
+url = "https://aur.archlinux.org/code-features-insiders.git"
+commit = "3d3b5f086fab84eb773931c8249c7adcb9f27244"
+strategy = "data"
