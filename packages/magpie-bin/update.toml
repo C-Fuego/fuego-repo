@@ -1,4 +1,4 @@
 track = "aur"
 strategy = "binary"
 url = "https://aur.archlinux.org/magpie-bin.git"
-commit = "60a45721d41eb69c344ce122eb1f386fc59af2fc"
+commit = "c46fbd2eaef92da6bc20409af63108e19156a692"
