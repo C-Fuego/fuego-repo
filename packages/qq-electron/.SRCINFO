@@ -1,7 +1,7 @@
 pkgbase = qq-electron
 	pkgdesc = Tencent QQ running on the system Electron 40 runtime
 	pkgver = 3.2.36_55123
-	pkgrel = 1
+	pkgrel = 2
 	url = https://im.qq.com/linuxqq/index.shtml
 	arch = x86_64
 	license = LicenseRef-Tencent-QQ
@@ -21,7 +21,7 @@ pkgbase = qq-electron
 	provides = linuxqq
 	conflicts = linuxqq
 	conflicts = linuxqq-nt-bwrap
-	source = qq-electron::git+https://github.com/sukanka/qq-electron.git#commit=b6ccd05ed29115a99775d2063df7d6954d2866f1
+	source = qq-electron::git+https://github.com/sukanka/qq-electron.git#commit=1c8534d3048f4097684aa7a25dcd7d80621887a2
 	source = qq-electron.sh
 	source = wayland-fix-ptt.patch
 	sha256sums = SKIP
