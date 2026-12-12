@@ -12,11 +12,11 @@ if marker in text:
     sys.exit(0)
 
 replacements = {
-    "  'openssl'\n": "  'openssl'\n  'ffmpeg7.1'\n  'libusb'\n",
+    "  'openssl'\n": "  'openssl'\n  'ffmpeg7.1'\n  'libusb'\n  'zstd'\n",
     'build() {\n': 'build() {\n  ' + marker + '\n  export PKG_CONFIG_PATH="/usr/lib/ffmpeg7.1/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"\n',
     '  export CFLAGS+=" -fno-lto -march=native ': '  export CFLAGS+=" -fno-lto ',
     '  export CXXFLAGS+=" -fno-lto -march=native ': '  export CXXFLAGS+=" -fno-lto ',
-    '    -D CMAKE_INSTALL_PREFIX=/usr \\\n': '    -D CMAKE_INSTALL_PREFIX=/usr \\\n    -D CMAKE_POLICY_VERSION_MINIMUM=3.5 \\\n',
+    '    -D CMAKE_INSTALL_PREFIX=/usr \\\n': '    -D CMAKE_INSTALL_PREFIX=/usr \\\n    -D CMAKE_POLICY_VERSION_MINIMUM=3.5 \\\n    -D USE_SYSTEM_ZSTD=ON \\\n',
     '  cmake --build build -j$(nproc)\n': '  cmake --build build\n',
 }
 for old, new in replacements.items():
