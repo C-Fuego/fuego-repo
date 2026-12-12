@@ -1,3 +1,0 @@
-track = "git-commit"
-git = "https://github.com/sukanka/qq-electron.git"
-strategy = "source"
