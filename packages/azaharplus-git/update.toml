@@ -1,0 +1,4 @@
+track = "aur"
+url = "https://aur.archlinux.org/azaharplus-git.git"
+commit = "52af184ab3726cea57159bb27071be719d091c48"
+strategy = "vcs"
