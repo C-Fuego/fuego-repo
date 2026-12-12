@@ -47,6 +47,8 @@ pkgver() {
 prepare() {
   cd AzaharPlus
   git submodule update --init --recursive
+  # emoeem overlay: link bundled libzip to the system shared zstd target.
+  sed -i 's/set(zstd_TARGET zstd::libzstd_static)/set(zstd_TARGET zstd::libzstd_shared)/' externals/libzip/CMakeLists.txt
   sed -i '/check_submodules_present()/d' CMakeLists.txt
 }
 

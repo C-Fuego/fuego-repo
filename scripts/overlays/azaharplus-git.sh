@@ -7,6 +7,14 @@ import sys
 
 path = Path(sys.argv[1])
 text = path.read_text()
+# libzip assumes a static zstd target whenever libzip itself is static.
+# Arch provides the shared zstd target, which static libzip can also use.
+libzip_fix = "  sed -i 's/set(zstd_TARGET zstd::libzstd_static)/set(zstd_TARGET zstd::libzstd_shared)/' externals/libzip/CMakeLists.txt\n"
+if libzip_fix not in text:
+    anchor = '  git submodule update --init --recursive\n'
+    if text.count(anchor) != 1:
+        sys.exit('azaharplus-git: submodule initialization changed; review libzip fix.')
+    text = text.replace(anchor, anchor + '  # emoeem overlay: link bundled libzip to the system shared zstd target.\n' + libzip_fix, 1)
 marker = '# emoeem overlay: use FFmpeg 7 and the repository build profile.'
 if marker in text:
     if "  'zstd'\n" not in text:
