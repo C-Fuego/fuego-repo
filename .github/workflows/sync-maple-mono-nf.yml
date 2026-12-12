@@ -1,0 +1,78 @@
+name: Sync JetBrains Maple Mono NF release
+
+on:
+  schedule:
+    - cron: '23 5 * * *'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release tag to pin (blank = newest upstream release)'
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: sync-maple-mono-nf
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Prepare update branch
+        run: git checkout -B chore/upstream/ttf-jetbrains-maple-mono-nf-xx-xx-xx origin/main
+
+      - name: Sync release asset
+        id: sync
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PIN_VERSION: ${{ inputs.version }}
+        run: python3 scripts/sync-maple-mono-nf.py
+
+      - name: Open or update pull request
+        if: steps.sync.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.sync.outputs.version }}
+          PREVIOUS: ${{ steps.sync.outputs.previous }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          package=ttf-jetbrains-maple-mono-nf-xx-xx-xx
+          branch="chore/upstream/${package}"
+          git config user.name 'fuego-repo bot'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git add "packages/$package/PKGBUILD" "packages/$package/.SRCINFO"
+          if git diff --cached --quiet; then
+            echo "No package changes to commit."
+            exit 0
+          fi
+          git commit -m "chore($package): track upstream $VERSION"
+          git push --force origin "$branch"
+          title="chore($package): update to upstream $VERSION"
+          body_file="$RUNNER_TEMP/pr-body.md"
+          cat > "$body_file" <<EOF
+          Automated release asset update from SpaceTimee/Fusion-JetBrainsMapleMono.
+
+          Version: $PREVIOUS → $VERSION
+
+          Review the PKGBUILD checksum and .SRCINFO before merging.
+          EOF
+          existing="$(gh pr list --head "$branch" --state open --json number --jq '.[0].number // empty')"
+          if [[ -z "$existing" ]]; then
+            gh pr create --head "$branch" --base main --title "$title" --body-file "$body_file" --assignee "${GITHUB_REPOSITORY_OWNER}"
+          else
+            gh pr edit "$existing" --title "$title" --body-file "$body_file"
+          fi

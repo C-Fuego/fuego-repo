@@ -1,0 +1,4 @@
+track = "aur"
+url = "https://aur.archlinux.org/easyeffects-m0rf30-presets.git"
+commit = "e2ccc6c922b9c6dd0f5eca05e8e9be0661ff7340"
+strategy = "source"
