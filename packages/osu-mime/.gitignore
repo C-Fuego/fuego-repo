@@ -1,0 +1,7 @@
+*
+!.gitignore
+!.SRCINFO
+!PKGBUILD
+!osu-file-extensions.xml
+!osu-mime.install
+!update.toml

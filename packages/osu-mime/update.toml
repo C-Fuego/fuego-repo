@@ -1,0 +1,4 @@
+track = "aur"
+url = "https://aur.archlinux.org/osu-mime.git"
+commit = "7b5a2d89a10a96b43ef9e37dbcd236d141148e06"
+strategy = "data"
