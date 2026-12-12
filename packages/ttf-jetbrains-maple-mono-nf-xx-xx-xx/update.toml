@@ -1,0 +1,3 @@
+track = "manual"
+strategy = "data"
+reason = "The NF build is only published as a GitHub release asset, so pkgver and sha256sums are bumped by hand (updpkgsums) when upstream tags a new release."

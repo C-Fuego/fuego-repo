@@ -1,0 +1,30 @@
+# Maintainer: C-Fuego
+# NF (Nerd Font) build of the same fused typeface.
+#
+# Upstream ships both variants with the *same* family name ("JetBrains Maple
+# Mono") and the *same* font file names inside the zip; only the glyph set
+# differs (the NF build adds Nerd Font icons). That makes the two packages
+# uninstallable side by side, hence provides/conflicts on the virtual name the
+# plain build also declares.
+#
+# Both builds have identical metrics, so switching does not change fontconfig
+# or terminal configuration — `ttf-jetbrains-maple-mono-xx-xx-xx` is simply
+# replaced.
+
+pkgname=ttf-jetbrains-maple-mono-nf-xx-xx-xx
+pkgver=1.2304.79
+pkgrel=1
+pkgdesc="JetBrains Maple Mono NF: JetBrains Mono & Maple Mono fused, with Nerd Font icons"
+arch=(any)
+url="https://github.com/SpaceTimee/Fusion-JetBrainsMapleMono"
+license=(OFL)
+provides=(ttf-jetbrains-maple-mono)
+conflicts=(ttf-jetbrains-maple-mono)
+source=("JetBrainsMapleMono-NF-XX-XX-XX-${pkgver}.zip::https://github.com/SpaceTimee/Fusion-JetBrainsMapleMono/releases/download/${pkgver}/JetBrainsMapleMono-NF-XX-XX-XX.zip")
+sha256sums=('5aef50bdaee16d4adf36207b4f0e4eefb87a4f9636aeb75959ae32c8133b2c75')
+
+package() {
+  find . -type f -name '*.ttf' -exec \
+    install -Dm644 -t "${pkgdir}/usr/share/fonts/TTF" {} \;
+  install -Dm644 LICENSE.txt "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE.txt"
+}

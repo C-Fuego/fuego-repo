@@ -1,0 +1,13 @@
+pkgbase = ttf-jetbrains-maple-mono-nf-xx-xx-xx
+	pkgdesc = JetBrains Maple Mono NF: JetBrains Mono & Maple Mono fused, with Nerd Font icons
+	pkgver = 1.2304.79
+	pkgrel = 1
+	url = https://github.com/SpaceTimee/Fusion-JetBrainsMapleMono
+	arch = any
+	license = OFL
+	provides = ttf-jetbrains-maple-mono
+	conflicts = ttf-jetbrains-maple-mono
+	source = JetBrainsMapleMono-NF-XX-XX-XX-1.2304.79.zip::https://github.com/SpaceTimee/Fusion-JetBrainsMapleMono/releases/download/1.2304.79/JetBrainsMapleMono-NF-XX-XX-XX.zip
+	sha256sums = 5aef50bdaee16d4adf36207b4f0e4eefb87a4f9636aeb75959ae32c8133b2c75
+
+pkgname = ttf-jetbrains-maple-mono-nf-xx-xx-xx
