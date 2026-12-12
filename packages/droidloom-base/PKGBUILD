@@ -1,0 +1,29 @@
+# Maintainer: coffee <catheadcoffee@gmail.com>
+#
+# 预构建包（strategy = binary）：原样重打包 denialwm/droidloom 自己发布的 Arch 包。
+# 上游的 droidloom-base 是 Android 17 的系统分区（约 895 MiB 压缩），由上游的 Rust
+# 打包工具从 pinned Android 源码与工具链生成；本仓库既无法复现那次构建，也不对载荷
+# 重链接、不 strip 任何字节。包内只保留载荷本身，.PKGINFO/.BUILDINFO/.MTREE 由 makepkg
+# 重新生成，.INSTALL 上游没有（见上游 packaging/arch/PKGBUILD.in，未声明 install=）。
+#
+# pkgver 与 pkgrel 必须与上游逐字一致：上游把每个组件的发布计数放在 pkgrel 上，
+# 同一版 0.1.0 下 base 是 62，而 image 与 runtime 是 64。droidloom-image 的依赖写着
+# `droidloom-base=0.1.0-62`，改编号会让这条依赖直接失配。
+
+pkgname=droidloom-base
+pkgver=0.1.0
+pkgrel=62
+pkgdesc='Android system partitions for Droidloom'
+arch=('x86_64')
+url='https://github.com/denialwm/droidloom'
+license=('GPL-3.0-or-later' 'LicenseRef-Android' 'Apache-2.0')
+options=('!strip' '!debug' '!lto')
+source=("droidloom-base-0.1.0-62-x86_64.pkg.tar.zst::https://github.com/denialwm/droidloom/releases/download/packages/droidloom-base-0.1.0-62-x86_64.pkg.tar.zst")
+sha256sums=('0d9c970535b1d916153dfefc59816f94a8c1a49ef7dc35e80d54e8a2d82f78b4')
+
+package() {
+    # fakeroot 下解包：上游记录的属主、权限与硬链接原样保留。
+    bsdtar -xf "${srcdir}/droidloom-base-0.1.0-62-x86_64.pkg.tar.zst" -C "$pkgdir" \
+        --exclude '.PKGINFO' --exclude '.BUILDINFO' \
+        --exclude '.MTREE' --exclude '.INSTALL'
+}

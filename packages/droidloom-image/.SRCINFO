@@ -1,0 +1,17 @@
+pkgbase = droidloom-image
+	pkgdesc = Droidloom Android components
+	pkgver = 0.1.0
+	pkgrel = 64
+	url = https://github.com/denialwm/droidloom
+	arch = x86_64
+	license = GPL-3.0-or-later
+	license = LicenseRef-Android
+	license = LicenseRef-Mesa
+	depends = droidloom-base=0.1.0-62
+	options = !strip
+	options = !debug
+	options = !lto
+	source = droidloom-image-0.1.0-64-x86_64.pkg.tar.zst::https://github.com/denialwm/droidloom/releases/download/packages/droidloom-image-0.1.0-64-x86_64.pkg.tar.zst
+	sha256sums = f85ee7d668d57b19bdf80268f240d4c183664054ee6a61a88c132c52f7ee329c
+
+pkgname = droidloom-image

@@ -1,0 +1,27 @@
+# Maintainer: coffee <catheadcoffee@gmail.com>
+#
+# 预构建包（strategy = binary）：原样重打包 denialwm/droidloom 发布的 Arch 包。
+# 内容是 Google 的 Play 商店、Play 服务与 Google Services Framework（约 452 MiB 压缩），
+# 上游把它们作为可选包单独发布，授权为 LicenseRef-Google —— 再分发「Google 的专有组件」
+# 的风险归本仓库，跟上游无关。安装顺序由上游的 libalpm hook 约束：必须在 Android 存储
+# 首次初始化之前装好，否则要清数据（见上游 docs/INSTALL.md#google-apps）。
+#
+# 上游 pkgver 用 gapps 自己的版本，pkgrel 与其 base 同步（62）。
+
+pkgname=droidloom-gapps
+pkgver=4.9.20260513
+pkgrel=62
+pkgdesc='Optional Google apps for Droidloom Android 17'
+arch=('x86_64')
+url='https://github.com/denialwm/droidloom'
+license=('LicenseRef-Android' 'LicenseRef-Google' 'MIT')
+depends=('droidloom-runtime' 'droidloom-image')
+options=('!strip' '!debug' '!lto')
+source=("droidloom-gapps-4.9.20260513-62-x86_64.pkg.tar.zst::https://github.com/denialwm/droidloom/releases/download/packages/droidloom-gapps-4.9.20260513-62-x86_64.pkg.tar.zst")
+sha256sums=('3bed98d922fb3a53ec6fe1fcc03f157c78d5ae4b8bd81dfa24a43ea4f2d482e8')
+
+package() {
+    bsdtar -xf "${srcdir}/droidloom-gapps-4.9.20260513-62-x86_64.pkg.tar.zst" -C "$pkgdir" \
+        --exclude '.PKGINFO' --exclude '.BUILDINFO' \
+        --exclude '.MTREE' --exclude '.INSTALL'
+}

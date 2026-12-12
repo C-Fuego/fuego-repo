@@ -1,0 +1,30 @@
+# Maintainer: coffee <catheadcoffee@gmail.com>
+#
+# 预构建包（strategy = binary）：原样重打包 denialwm/droidloom 自己发布的 Arch 包。
+# droidloom-runtime 是宿主侧程序（droidloomctl、droidloom-wayland、supervisor 等，
+# 约 13 MiB），依赖上游同一版的 droidloom-image。载荷字节不做任何改动。
+#
+# 依赖表逐条照抄上游 packaging/arch/PKGBUILD.in 的 package_droidloom-runtime()：
+# 这些是上游打包时声明的运行时依赖，重打包不改变它们，也就不在这里重新推断。
+
+pkgname=droidloom-runtime
+pkgver=0.1.0
+pkgrel=64
+pkgdesc='Android applications in native Wayland windows'
+arch=('x86_64')
+url='https://github.com/denialwm/droidloom'
+license=('GPL-3.0-or-later')
+depends=("droidloom-image=${pkgver}-${pkgrel}"
+         glibc gcc-libs mesa libdrm wayland libxkbcommon libpipewire pipewire
+         systemd polkit util-linux e2fsprogs iproute2 nftables iptables
+         android-tools vulkan-icd-loader tar zstd)
+optdepends=('wireplumber: automatic host audio routing (or another PipeWire session manager)')
+options=('!strip' '!debug' '!lto')
+source=("droidloom-runtime-0.1.0-64-x86_64.pkg.tar.zst::https://github.com/denialwm/droidloom/releases/download/packages/droidloom-runtime-0.1.0-64-x86_64.pkg.tar.zst")
+sha256sums=('921f8cf22b573a986d1fd0b0e7138b9a9d1695b910cf59ecfe4febaa3b8c9d84')
+
+package() {
+    bsdtar -xf "${srcdir}/droidloom-runtime-0.1.0-64-x86_64.pkg.tar.zst" -C "$pkgdir" \
+        --exclude '.PKGINFO' --exclude '.BUILDINFO' \
+        --exclude '.MTREE' --exclude '.INSTALL'
+}

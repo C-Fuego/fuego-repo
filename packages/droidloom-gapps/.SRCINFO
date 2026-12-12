@@ -1,0 +1,18 @@
+pkgbase = droidloom-gapps
+	pkgdesc = Optional Google apps for Droidloom Android 17
+	pkgver = 4.9.20260513
+	pkgrel = 62
+	url = https://github.com/denialwm/droidloom
+	arch = x86_64
+	license = LicenseRef-Android
+	license = LicenseRef-Google
+	license = MIT
+	depends = droidloom-runtime
+	depends = droidloom-image
+	options = !strip
+	options = !debug
+	options = !lto
+	source = droidloom-gapps-4.9.20260513-62-x86_64.pkg.tar.zst::https://github.com/denialwm/droidloom/releases/download/packages/droidloom-gapps-4.9.20260513-62-x86_64.pkg.tar.zst
+	sha256sums = 3bed98d922fb3a53ec6fe1fcc03f157c78d5ae4b8bd81dfa24a43ea4f2d482e8
+
+pkgname = droidloom-gapps

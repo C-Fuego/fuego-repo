@@ -1,0 +1,16 @@
+pkgbase = droidloom-base
+	pkgdesc = Android system partitions for Droidloom
+	pkgver = 0.1.0
+	pkgrel = 62
+	url = https://github.com/denialwm/droidloom
+	arch = x86_64
+	license = GPL-3.0-or-later
+	license = LicenseRef-Android
+	license = Apache-2.0
+	options = !strip
+	options = !debug
+	options = !lto
+	source = droidloom-base-0.1.0-62-x86_64.pkg.tar.zst::https://github.com/denialwm/droidloom/releases/download/packages/droidloom-base-0.1.0-62-x86_64.pkg.tar.zst
+	sha256sums = 0d9c970535b1d916153dfefc59816f94a8c1a49ef7dc35e80d54e8a2d82f78b4
+
+pkgname = droidloom-base

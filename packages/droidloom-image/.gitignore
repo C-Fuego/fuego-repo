@@ -1,0 +1,7 @@
+# Build residue never leaves the machine.
+pkg/
+src/
+*.pkg*
+*.orig
+
+!update.toml

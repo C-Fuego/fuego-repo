@@ -1,0 +1,9 @@
+# 载荷是上游原样重打包的 Android 内容，本仓库不改一个字节：
+#   unresolved-library  库由 /system/bin/linker64 与 /system/lib64 在 Android 的
+#                       挂载视图内解析，宿主机的 ldd 只看得到 glibc 那一侧，
+#                       每个 bionic ELF 都会被判成缺库
+#   broken-symlink      Android 分区布局使用只在 Android 挂载视图内成立的链接
+#                       （如 /system/lib -> lib64），重打包无法重新指向
+# 运行时验证的其余检查（SONAME、pacman -T、必需可执行文件）照常生效。
+^unresolved-library:
+^broken-symlink:

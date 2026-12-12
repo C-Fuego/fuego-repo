@@ -1,0 +1,28 @@
+# Maintainer: coffee <catheadcoffee@gmail.com>
+#
+# 预构建包（strategy = binary）：原样重打包 denialwm/droidloom 自己发布的 Arch 包。
+# droidloom-image 是 Android 组件与镜像层（约 72 MiB 压缩），依赖上游单独发布的
+# droidloom-base。载荷字节不做任何改动；元数据成员由 makepkg 重新生成。
+#
+# 依赖里的 droidloom-base 版本是上游写死的 `0.1.0-62`（见上游
+# packaging/arch/PKGBUILD.in 的 `pkgname` 依赖计算）：base 与 image 的 pkgrel 并不同步，
+# 因此这里单独声明并使用 _base_version，不能写成 `${pkgver}-${pkgrel}`。
+
+pkgname=droidloom-image
+pkgver=0.1.0
+pkgrel=64
+pkgdesc='Droidloom Android components'
+arch=('x86_64')
+url='https://github.com/denialwm/droidloom'
+license=('GPL-3.0-or-later' 'LicenseRef-Android' 'LicenseRef-Mesa')
+_base_version=0.1.0-62
+depends=("droidloom-base=${_base_version}")
+options=('!strip' '!debug' '!lto')
+source=("droidloom-image-0.1.0-64-x86_64.pkg.tar.zst::https://github.com/denialwm/droidloom/releases/download/packages/droidloom-image-0.1.0-64-x86_64.pkg.tar.zst")
+sha256sums=('f85ee7d668d57b19bdf80268f240d4c183664054ee6a61a88c132c52f7ee329c')
+
+package() {
+    bsdtar -xf "${srcdir}/droidloom-image-0.1.0-64-x86_64.pkg.tar.zst" -C "$pkgdir" \
+        --exclude '.PKGINFO' --exclude '.BUILDINFO' \
+        --exclude '.MTREE' --exclude '.INSTALL'
+}

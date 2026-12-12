@@ -1,0 +1,18 @@
+# 原样重打包上游的 Arch 包：载荷是 Android 的系统分区与 ART/Binder 运行时，
+# namcap 只按系统仓库里的包推断依赖与 ELF 约束，对这类载荷结构性失效：
+#   sodepends / unusedsodepends  NEEDED 由载荷自身的 /system/lib64 满足
+#   rpath / runpath             上游构建机留下的路径，重打包无法重链接
+#   elfpaths                    载荷按 Android 的目录约定放置
+#   unstripped-binary-or-object 有意不 strip（strip 会破坏 Android 的 ELF）
+#   elfgnurelro                 上游二进制的加固标记
+#   shebangdepends / pydepends  载荷自带的解释器脚本
+# 其余规则（许可、pacman 元数据、属主、hook、变量）照常生效。
+sodepends
+unusedsodepends
+rpath
+runpath
+elfpaths
+unstripped-binary-or-object
+elfgnurelro
+shebangdepends
+pydepends

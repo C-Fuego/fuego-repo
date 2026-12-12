@@ -1,0 +1,7 @@
+# 上游只在 GitHub Release 的滚动 `packages` 标签下发布 Arch 包，版本信息不在 git tag
+# 里：tag 是 `v0.1.0-64` 这种「pkgver-pkgrel」拼写，落到 pkgver_from 的闭集规则上会得到
+# 含连字符的非法 pkgver，所以不做 git-tag 跟踪（同 ttf-jetbrains-maple-mono-nf-xx-xx-xx）。
+# 上游每发一次版，手工对齐 pkgver/pkgrel 与四个 sha256sums 后提交。
+track = "manual"
+strategy = "binary"
+reason = "Only published as Arch package release assets under the rolling packages tag; pkgver, pkgrel and sha256sums are pinned to upstream's own package versions so the repacked bytes stay identical."

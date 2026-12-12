@@ -1,0 +1,35 @@
+pkgbase = droidloom-runtime
+	pkgdesc = Android applications in native Wayland windows
+	pkgver = 0.1.0
+	pkgrel = 64
+	url = https://github.com/denialwm/droidloom
+	arch = x86_64
+	license = GPL-3.0-or-later
+	depends = droidloom-image=0.1.0-64
+	depends = glibc
+	depends = gcc-libs
+	depends = mesa
+	depends = libdrm
+	depends = wayland
+	depends = libxkbcommon
+	depends = libpipewire
+	depends = pipewire
+	depends = systemd
+	depends = polkit
+	depends = util-linux
+	depends = e2fsprogs
+	depends = iproute2
+	depends = nftables
+	depends = iptables
+	depends = android-tools
+	depends = vulkan-icd-loader
+	depends = tar
+	depends = zstd
+	optdepends = wireplumber: automatic host audio routing (or another PipeWire session manager)
+	options = !strip
+	options = !debug
+	options = !lto
+	source = droidloom-runtime-0.1.0-64-x86_64.pkg.tar.zst::https://github.com/denialwm/droidloom/releases/download/packages/droidloom-runtime-0.1.0-64-x86_64.pkg.tar.zst
+	sha256sums = 921f8cf22b573a986d1fd0b0e7138b9a9d1695b910cf59ecfe4febaa3b8c9d84
+
+pkgname = droidloom-runtime
