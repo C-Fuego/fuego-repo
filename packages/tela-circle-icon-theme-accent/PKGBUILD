@@ -1,0 +1,45 @@
+# Maintainer: Ignacio <ignacio@localhost>
+pkgname=tela-circle-icon-theme-accent
+pkgver=2026_07_07
+pkgrel=1
+pkgdesc='Tela circle icon themes with folders that follow the KDE accent color'
+arch=('any')
+url='https://github.com/vinceliuice/Tela-circle-icon-theme'
+license=('GPL-3.0-or-later')
+depends=('tela-circle-icon-theme-standard')
+makedepends=('python')
+source=('accent-gen.py')
+sha256sums=('28e342c4564f121d8e1457b0f930faffb588edc6822ea3c88c705f7a8eaa7f88')
+
+# 说明：
+# 这个包不重新分发整套图标，而是在构建时读取已安装的 Tela circle 主题，
+# 生成 <主题>-Accent 覆盖主题（只含 places 文件夹图标）：
+#   16/22/24px  原样复制，保持原本的单色/文字色设计
+#   scalable    把 ColorScheme-Highlight 换成 ColorScheme-Accent，跟随系统 accent 色
+# 其余图标靠 index.theme 里的 Inherits 回落到原主题，因此升级基础包不会丢图标。
+#
+# pkgver 与 tela-circle-icon-theme 保持一致；基础包更新后改这里重新打包即可。
+
+prepare() {
+  local owner ver
+  owner=$(pacman -Qoq /usr/share/icons/Tela-circle/scalable/places/folder.svg 2>/dev/null)
+  ver=$(pacman -Q "$owner" 2>/dev/null | awk '{print $2}')
+  if [[ -n $ver && ${ver%-*} != "$pkgver" ]]; then
+    warning "基础主题版本是 $ver，pkgver 写的是 $pkgver；建议同步后再发布"
+  fi
+}
+
+package() {
+  install -dm755 "$pkgdir/usr/share/icons"
+
+  local themes=()
+  for d in /usr/share/icons/Tela-circle*; do
+    [[ -d $d/scalable/places ]] || continue
+    [[ $d == *-Accent ]] && continue
+    themes+=("$d")
+  done
+
+  python3 "$srcdir/accent-gen.py" \
+    --dest "$pkgdir/usr/share/icons" \
+    "${themes[@]}"
+}

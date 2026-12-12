@@ -1,0 +1,3 @@
+track = "manual"
+reason = "Derived overlay themes; regenerate and bump pkgver when tela-circle-icon-theme-standard updates"
+strategy = "data"

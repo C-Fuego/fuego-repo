@@ -1,0 +1,13 @@
+pkgbase = tela-circle-icon-theme-accent
+	pkgdesc = Tela circle icon themes with folders that follow the KDE accent color
+	pkgver = 2026_07_07
+	pkgrel = 1
+	url = https://github.com/vinceliuice/Tela-circle-icon-theme
+	arch = any
+	license = GPL-3.0-or-later
+	makedepends = python
+	depends = tela-circle-icon-theme-standard
+	source = accent-gen.py
+	sha256sums = 28e342c4564f121d8e1457b0f930faffb588edc6822ea3c88c705f7a8eaa7f88
+
+pkgname = tela-circle-icon-theme-accent
