@@ -9,6 +9,17 @@ path = Path(sys.argv[1])
 text = path.read_text()
 marker = '# emoeem overlay: use FFmpeg 7 and the repository build profile.'
 if marker in text:
+    if "  'zstd'\n" not in text:
+        anchor = "  'libusb'\n"
+        if text.count(anchor) != 1:
+            sys.exit('azaharplus-git: cannot locate libusb dependency for zstd migration.')
+        text = text.replace(anchor, anchor + "  'zstd'\n", 1)
+    if '-D USE_SYSTEM_ZSTD=ON' not in text:
+        anchor = '    -D CMAKE_POLICY_VERSION_MINIMUM=3.5 \\\n'
+        if text.count(anchor) != 1:
+            sys.exit('azaharplus-git: cannot locate CMake policy setting for zstd migration.')
+        text = text.replace(anchor, anchor + '    -D USE_SYSTEM_ZSTD=ON \\\n', 1)
+    path.write_text(text)
     sys.exit(0)
 
 replacements = {

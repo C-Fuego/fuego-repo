@@ -19,6 +19,7 @@ pkgbase = azaharplus-git
 	depends = openssl
 	depends = ffmpeg7.1
 	depends = libusb
+	depends = zstd
 	depends = libx11
 	depends = libxext
 	depends = libglvnd

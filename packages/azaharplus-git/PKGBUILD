@@ -15,6 +15,7 @@ depends=(
   'openssl'
   'ffmpeg7.1'
   'libusb'
+  'zstd'
   'libx11'
   'libxext'
   'libglvnd'
@@ -59,6 +60,7 @@ build() {
     -D CMAKE_BUILD_TYPE=Release \
     -D CMAKE_INSTALL_PREFIX=/usr \
     -D CMAKE_POLICY_VERSION_MINIMUM=3.5 \
+    -D USE_SYSTEM_ZSTD=ON \
     -D ENABLE_VULKAN=ON \
     -D ENABLE_LTO=OFF \
     -D CITRA_USE_PRECOMPILED_HEADERS=OFF \
