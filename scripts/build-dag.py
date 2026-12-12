@@ -268,6 +268,11 @@ def main() -> None:
         default="",
         help="print the in-repo prerequisites of this package and exit",
     )
+    parser.add_argument(
+        "--transitive",
+        action="store_true",
+        help="include indirect prerequisites in --prerequisites-for output",
+    )
     args = parser.parse_args()
 
     root = args.root.resolve()
@@ -278,7 +283,17 @@ def main() -> None:
         # dependency is in-repo when some package base provides that name.
         # (Asking the consumer graph instead would return every package that
         # shares a dependency such as glibc or cmake.)
-        print(json.dumps(sorted(in_repo_dependencies(args.prerequisites_for, packages))))
+        prerequisites = in_repo_dependencies(args.prerequisites_for, packages)
+        if args.transitive:
+            graph = dependency_map(packages)
+            visited = prerequisites | {args.prerequisites_for}
+            pending = list(prerequisites)
+            while pending:
+                additional = graph.get(pending.pop(), set()) - visited
+                prerequisites.update(additional)
+                visited.update(additional)
+                pending.extend(additional)
+        print(json.dumps(sorted(prerequisites)))
         return
 
     if args.plan and args.plan.is_file():

@@ -189,6 +189,27 @@ class BuildDagTests(unittest.TestCase):
         completed = self.dag("--prerequisites-for", "app")
         self.assertEqual(json.loads(completed.stdout), ["lib"])
 
+    def test_transitive_prerequisites_include_the_complete_chain(self):
+        add_package(self.root, "base")
+        add_package(self.root, "image", depends=["base=1.0-1"])
+        add_package(self.root, "runtime", depends=["image=1.0-1", "glibc"])
+        completed = self.dag("--prerequisites-for", "runtime", "--transitive")
+        self.assertEqual(json.loads(completed.stdout), ["base", "image"])
+
+    def test_transitive_prerequisites_resolve_virtual_providers_once(self):
+        add_package(self.root, "base", provides=["virtual-base"])
+        add_package(self.root, "left", depends=["virtual-base>=1.0"])
+        add_package(self.root, "right", depends=["virtual-base>=1.0"])
+        add_package(self.root, "app", depends=["left", "right"])
+        completed = self.dag("--prerequisites-for", "app", "--transitive")
+        self.assertEqual(json.loads(completed.stdout), ["base", "left", "right"])
+
+    def test_transitive_prerequisites_exclude_self_in_a_cycle(self):
+        add_package(self.root, "a", depends=["b"])
+        add_package(self.root, "b", depends=["a"])
+        completed = self.dag("--prerequisites-for", "a", "--transitive", timeout=10)
+        self.assertEqual(json.loads(completed.stdout), ["b"])
+
     def test_prerequisites_for_is_empty_for_a_leaf(self):
         add_package(self.root, "leaf", depends=["glibc"])
         completed = self.dag("--prerequisites-for", "leaf")
