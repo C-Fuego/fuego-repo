@@ -16,3 +16,8 @@ unstripped-binary-or-object
 elfgnurelro
 shebangdepends
 pydepends
+
+# namcap 3.6.0 elfnoshstk crashes on the Android ELF note payload
+# with TypeError in _note_props. The explicit rule whitelist enables
+# this upstream-disabled check, so exclude it for this Android payload.
+elfnoshstk
