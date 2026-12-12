@@ -7,3 +7,9 @@
 # 运行时验证的其余检查（SONAME、pacman -T、必需可执行文件）照常生效。
 ^unresolved-library:
 ^broken-symlink:
+
+# Android EGL loads the private *_mesa.so driver implementations by name.
+# Their generic EGL/GLES SONAMEs are retained from the upstream package.
+^soname-mismatch: /usr/lib/droidloom/runtime/egl/libEGL_mesa[.]so declares libEGL[.]so$
+^soname-mismatch: /usr/lib/droidloom/runtime/egl/libGLESv1_CM_mesa[.]so declares libGLESv1_CM[.]so$
+^soname-mismatch: /usr/lib/droidloom/runtime/egl/libGLESv2_mesa[.]so declares libGLESv2[.]so$
