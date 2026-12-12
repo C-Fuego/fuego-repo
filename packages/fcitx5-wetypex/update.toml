@@ -1,4 +1,4 @@
 track = "aur"
 strategy = "source"
 url = "https://aur.archlinux.org/fcitx5-wetypex.git"
-commit = "db70762a55adc965852702e76f7bcd18e08abec3"
+commit = "296075fe5116dd67baa2cefd7660adc8fa4ff82e"
