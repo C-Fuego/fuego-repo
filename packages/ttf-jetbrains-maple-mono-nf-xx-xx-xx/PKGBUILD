@@ -13,7 +13,7 @@
 
 pkgname=ttf-jetbrains-maple-mono-nf-xx-xx-xx
 pkgver=1.2304.79
-pkgrel=1
+pkgrel=2
 pkgdesc="JetBrains Maple Mono NF: JetBrains Mono & Maple Mono fused, with Nerd Font icons"
 arch=(any)
 url="https://github.com/SpaceTimee/Fusion-JetBrainsMapleMono"
