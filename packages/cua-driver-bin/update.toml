@@ -1,4 +1,0 @@
-track = "aur"
-url = "https://aur.archlinux.org/cua-driver-bin.git"
-commit = "aef1402290ab6910b1d85c0b08747f41b6cb1ca3"
-strategy = "source"

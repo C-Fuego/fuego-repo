@@ -1,3 +1,0 @@
-track = "manual"
-reason = "C-Fuego wallpaperd fork packaged from the pinned source tarball in this repository; rebuild manually when the fork changes."
-strategy = "source"

@@ -1,4 +1,0 @@
-track = "aur"
-url = "https://aur.archlinux.org/niri-sidebar-git.git"
-commit = "0b86db60d5296deca50df4f28355ad2cb2300d1e"
-strategy = "vcs"
