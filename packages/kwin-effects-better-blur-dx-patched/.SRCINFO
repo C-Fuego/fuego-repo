@@ -1,0 +1,29 @@
+pkgbase = kwin-effects-better-blur-dx-patched
+	pkgdesc = KWin Better Blur DX effect fork with window class force blur feature (Wayland) — patched: no dark halo behind IME candidate windows
+	pkgver = 2.6.0
+	pkgrel = 3
+	url = https://github.com/xarblu/kwin-effects-better-blur-dx
+	install = kwin-effects-better-blur-dx-patched.install
+	arch = x86_64
+	license = GPL-3.0-or-later
+	makedepends = cmake
+	makedepends = extra-cmake-modules
+	makedepends = qt6-tools
+	makedepends = kwin
+	makedepends = vulkan-headers
+	depends = kio
+	depends = knotifications
+	depends = kcrash
+	depends = kglobalaccel
+	depends = kcmutils
+	depends = libepoxy
+	depends = kwin
+	provides = kwin-effects-better-blur-dx=2.6.0
+	conflicts = kwin-effects-better-blur-dx
+	replaces = kwin-effects-better-blur-dx
+	source = kwin-effects-better-blur-dx-2.6.0.tar.gz::https://github.com/xarblu/kwin-effects-better-blur-dx/archive/refs/tags/v2.6.0.tar.gz
+	source = 0001-skip-blur-for-ime-candidate-panel.patch
+	sha256sums = ab205ef7ca700cfe8cdb8201934b59a9d734ddf3a98afc5cdf65b153538fe497
+	sha256sums = SKIP
+
+pkgname = kwin-effects-better-blur-dx-patched

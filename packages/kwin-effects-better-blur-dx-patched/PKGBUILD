@@ -1,0 +1,55 @@
+# Maintainer: C-Fuego
+# 上游 AUR 包 kwin-effects-better-blur-dx 的补丁版：原样构建上游源码，只额外应用
+# 0001-skip-blur-for-ime-candidate-panel.patch。
+#
+# 补丁修的问题：fcitx5 候选框在 KWin 里是 WindowType::Utility(8)、resourceClass
+# "kwin_wayland"，且不请求任何模糊区域。黑名单模式下它被当作普通窗口强制模糊，
+# getFinalBlurRegion() 结尾的 `frame = effectiveRegion` 无条件赋值让空 region 也算
+# “有值”，调用方于是给它挂上 BackgroundEffectItem，画出候选框背后的深色矩形。
+# 补丁让这类窗口完全不参与模糊。上游未修复前，本包与上游包二选一。
+#
+# 版本与 pkgrel 对齐上游 AUR，上游发新版时同步更新 pkgver 即可。
+
+pkgname=kwin-effects-better-blur-dx-patched
+_pkgname=kwin-effects-better-blur-dx
+pkgver=2.6.0
+pkgrel=3
+pkgdesc="KWin Better Blur DX effect fork with window class force blur feature (Wayland) — patched: no dark halo behind IME candidate windows"
+arch=('x86_64')
+url="https://github.com/xarblu/kwin-effects-better-blur-dx"
+license=(GPL-3.0-or-later)
+depends=(kio knotifications kcrash kglobalaccel kcmutils libepoxy kwin)
+makedepends=(cmake extra-cmake-modules qt6-tools kwin vulkan-headers)
+# 与上游包装的是同一批文件（同一个 .so 路径），因此互斥；
+# provides 让依赖上游包名的包也认这一份，replaces 让 pacman -Syu 自动从上游切换过来。
+provides=("$_pkgname=$pkgver")
+conflicts=("$_pkgname")
+replaces=("$_pkgname")
+install="$pkgname.install"
+source=("$_pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz"
+        "0001-skip-blur-for-ime-candidate-panel.patch")
+sha256sums=('ab205ef7ca700cfe8cdb8201934b59a9d734ddf3a98afc5cdf65b153538fe497'
+            'SKIP')
+
+prepare() {
+    cd "$_pkgname-$pkgver"
+    patch -Np1 -i "$srcdir/0001-skip-blur-for-ime-candidate-panel.patch"
+}
+
+build() {
+    local _cmake_args=(
+        -B build
+        -S "$_pkgname-$pkgver"
+        -W no-dev
+        -D CMAKE_BUILD_TYPE=None
+        -D CMAKE_INSTALL_PREFIX=/usr
+        -D BBDX_X11=OFF
+    )
+
+    cmake "${_cmake_args[@]}"
+    cmake --build build
+}
+
+package() {
+    DESTDIR="${pkgdir}" cmake --install build
+}

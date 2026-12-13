@@ -1,0 +1,6 @@
+strategy = "source"
+track = "git-tag"
+git = "https://github.com/xarblu/kwin-effects-better-blur-dx"
+tag_pattern = '^v\d+\.\d+\.\d+$'
+pkgver_from = "strip_v"
+on_update = "pull-request"

@@ -1,0 +1,42 @@
+diff --git a/src/window.cpp b/src/window.cpp
+index d710966..a5ac116 100644
+--- a/src/window.cpp
++++ b/src/window.cpp
+@@ -338,6 +338,15 @@ bool BBDX::Window::neverForceBlur() const {
+     // and they don't handle blur well at all
+     if (effectwindow()->internalWindow()) return true;
+ 
++    // PATCH(fuego): never force-blur input method candidate panels.
++    // fcitx5's candidate window reaches KWin as WindowType::Utility (8) with
++    // resourceClass "kwin_wayland" and requests no blur region at all. In
++    // blacklist mode it would otherwise be force-blurred like a normal window,
++    // which paints a dark rectangle behind the candidate panel.
++    if (effectwindow()->windowType() == KWin::WindowType::Utility
++        && effectwindow()->window()->resourceClass() == QStringLiteral("kwin_wayland"))
++        return true;
++
+     return false;
+ }
+ 
+@@ -365,6 +374,21 @@ void BBDX::Window::reconfigure() {
+ }
+ 
+ void BBDX::Window::getFinalBlurRegion(std::optional<KWin::RegionF> &content, std::optional<KWin::RegionF> &frame) {
++    // PATCH(fuego): keep input method candidate panels out of blur entirely.
++    // This function unconditionally assigns `frame = effectiveRegion` below, so an
++    // empty frame still counts as "has value" and the caller attaches a
++    // BackgroundEffectItem to the window, painting a dark rectangle behind it.
++    if (effectwindow()->windowType() == KWin::WindowType::Utility
++        && effectwindow()->window()->resourceClass() == QStringLiteral("kwin_wayland")) {
++        content.reset();
++        frame.reset();
++        blurOriginUnset(BlurOrigin::RequestedContent);
++        blurOriginUnset(BlurOrigin::ForcedContent);
++        blurOriginUnset(BlurOrigin::RequestedFrame);
++        blurOriginUnset(BlurOrigin::ForcedFrame);
++        return;
++    }
++
+     const auto oldBlurOriginMask = m_blurOriginMask;
+ 
+     // If we already have a blur region at this point
