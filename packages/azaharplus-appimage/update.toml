@@ -1,0 +1,4 @@
+track = "aur"
+url = "https://aur.archlinux.org/azaharplus-appimage.git"
+commit = "f3fe5f4c027a66eceb3b48b791fa678c11f9221b"
+strategy = "binary"
