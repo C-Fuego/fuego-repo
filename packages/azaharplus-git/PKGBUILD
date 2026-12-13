@@ -15,7 +15,6 @@ depends=(
   'openssl'
   'ffmpeg7.1'
   'libusb'
-  'zstd'
   'libx11'
   'libxext'
   'libglvnd'
@@ -47,47 +46,8 @@ pkgver() {
 prepare() {
   cd AzaharPlus
   git submodule update --init --recursive
-  # emoeem overlay: link bundled libzip to system zstd and build seekable helper.
-  sed -i 's/set(zstd_TARGET zstd::libzstd_static)/set(zstd_TARGET zstd::libzstd_shared)/' externals/libzip/CMakeLists.txt
-  # emoeem overlay: retain bundled seekable zstd while using system zstd for libzip.
-  python3 - <<'PYZSTD'
-from pathlib import Path
-path = Path("externals/CMakeLists.txt")
-text = path.read_text()
-old = """if(USE_SYSTEM_ZSTD)
- find_package(zstd REQUIRED)
-
- add_library(citra_zstd INTERFACE)
-"""
-new = """if(USE_SYSTEM_ZSTD)
- find_package(zstd REQUIRED)
-
- # The application uses zstd_seekable.h, which is not installed by Arch's
- # zstd package. Build Azahar's pinned seekable shim against bundled zstd.
- set(ZSTD_BUILD_CONTRIB OFF CACHE BOOL "" FORCE)
- set(ZSTD_LEGACY_SUPPORT OFF CACHE BOOL "" FORCE)
- set(ZSTD_BUILD_PROGRAMS OFF CACHE BOOL "" FORCE)
- set(ZSTD_BUILD_SHARED OFF CACHE BOOL "" FORCE)
- set(ZSTD_BUILD_TESTS OFF CACHE BOOL "" FORCE)
- add_subdirectory(zstd/build/cmake EXCLUDE_FROM_ALL)
- target_include_directories(libzstd_static INTERFACE
-   ${CMAKE_SOURCE_DIR}/externals/zstd/lib
-   ${CMAKE_SOURCE_DIR}/externals/zstd/lib/common)
- add_library(zstd_seekable STATIC
-   zstd/contrib/seekable_format/zstdseek_compress.c
-   zstd/contrib/seekable_format/zstdseek_decompress.c)
- target_include_directories(zstd_seekable PUBLIC
-   zstd/contrib/seekable_format
-   zstd/lib/common)
- target_link_libraries(zstd_seekable PUBLIC libzstd_static)
-
- add_library(citra_zstd INTERFACE)
- target_link_libraries(citra_zstd INTERFACE zstd_seekable)
-"""
-if text.count(old) != 1:
-    raise SystemExit("Azahar system zstd block changed; review seekable compatibility patch")
-path.write_text(text.replace(old, new, 1))
-PYZSTD
+  # emoeem overlay: keep bundled zstd as the only zstd; disable libzip zstd detection.
+  sed -i 's/^add_subdirectory(libzip/set(ENABLE_ZSTD OFF CACHE BOOL "" FORCE)\nadd_subdirectory(libzip/' externals/CMakeLists.txt
   sed -i '/check_submodules_present()/d' CMakeLists.txt
 }
 
@@ -101,7 +61,6 @@ build() {
     -D CMAKE_BUILD_TYPE=Release \
     -D CMAKE_INSTALL_PREFIX=/usr \
     -D CMAKE_POLICY_VERSION_MINIMUM=3.5 \
-    -D USE_SYSTEM_ZSTD=ON \
     -D ENABLE_VULKAN=ON \
     -D ENABLE_LTO=OFF \
     -D CITRA_USE_PRECOMPILED_HEADERS=OFF \
