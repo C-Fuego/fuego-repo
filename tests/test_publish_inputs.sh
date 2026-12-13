@@ -23,10 +23,16 @@ chmod +x "$tmp/bin/bsdtar"
 make_case() {
     local name="$1" source_ver="$2" source_rel="$3" actual="$4" dynamic="$5"
     local package_dir="$tmp/source/packages/$name"
+    local epoch="${6:-}"
     mkdir -p "$package_dir"
-    printf 'pkgbase = %s\n\tpkgver = %s\n\tpkgrel = %s\n' "$name" "$source_ver" "$source_rel" > "$package_dir/.SRCINFO"
+    {
+        printf 'pkgbase = %s\n' "$name"
+        [[ -z "$epoch" ]] || printf '\tepoch = %s\n' "$epoch"
+        printf '\tpkgver = %s\n\tpkgrel = %s\n' "$source_ver" "$source_rel"
+    } > "$package_dir/.SRCINFO"
     {
         printf 'pkgname=%s\npkgver=%s\npkgrel=%s\n' "$name" "$source_ver" "$source_rel"
+        [[ -z "$epoch" ]] || printf 'epoch=%s\n' "$epoch"
         if [[ "$dynamic" == yes ]]; then
             printf 'pkgver() { echo dynamic; }\n'
         fi
@@ -157,6 +163,14 @@ make_case epoch-git-demo 6:1.1.3.r522.gb5762c5ee 1 6:1.1.4.r5.g36dfc9419-1 yes
 output="$(run_case)"
 grep -q 'Accepted resolved git pkgver for epoch-git-demo' <<<"$output"
 echo 'ok: an equal epoch does not block a new base version'
+
+# Packages with an epoch store it in .PKGINFO's single pkgver field and .SRCINFO's
+# separate epoch field. The publication comparison must preserve that prefix.
+rm -rf "$tmp/incoming"/*
+make_case epoch-static-demo 0.3.0rc1 1 1:0.3.0rc1-1 no 1
+output="$(run_case)"
+[[ -z "$output" ]]
+echo 'ok: static package epoch is included in the expected publication version'
 
 # A regular package still requires an exact source version (unless pkgrel is intentionally bumped).
 rm -rf "$tmp/incoming"/*

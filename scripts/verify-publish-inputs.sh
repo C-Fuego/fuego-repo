@@ -105,7 +105,7 @@ for pkg in "$incoming"/*/*.pkg.tar.zst "$incoming"/*.pkg.tar.zst; do
             fi
         fi
     fi
-    expected="$(awk -F ' = ' '$1 == "\tpkgver" {v=$2} $1 == "\tpkgrel" {r=$2} END {print v "-" r}' "$src")"
+    expected="$(awk -F ' = ' '$1 == "\tepoch" {e=$2} $1 == "\tpkgver" {v=$2} $1 == "\tpkgrel" {r=$2} END {if (e != "" && e != "0") printf "%s:", e; print v "-" r}' "$src")"
     if [[ "$actual" != "$expected" ]]; then
         # Git-based PKGBUILDs may derive pkgver() from fetched upstream sources.
         template_ver="$(awk -F= '/^pkgver=/{v=$2; sub(/#.*/, "", v); gsub(/[[:space:]]/, "", v); print v; exit}' "${root}/packages/${name}/PKGBUILD")"
