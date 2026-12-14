@@ -8,6 +8,7 @@ pkgbase = portable-devshell
 	makedepends = git
 	makedepends = pnpm
 	makedepends = rust
+	makedepends = rust-musl
 	makedepends = cargo-zigbuild
 	makedepends = zig
 	depends = nodejs>=24

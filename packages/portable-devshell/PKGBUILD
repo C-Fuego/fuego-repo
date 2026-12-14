@@ -11,11 +11,11 @@
 #
 # 版本跟随上游 git tag（update.toml: track = "git-tag"），tag 变即 pkgver 变。
 #
-# 产物布局：
-#   /opt/portable-devshell/          上游 package:app 的部署树（dist + node_modules）
-#   /opt/portable-devshell/workers/devshell-worker-linux-x64
-#                                    本地编译的 v3 worker
-#   /usr/bin/devshell                包装脚本，注入 worker 路径后 exec node
+# 安装布局按 Arch 惯例：
+#   /usr/lib/portable-devshell/     上游 package:app 的部署树（dist + node_modules）
+#   /usr/lib/portable-devshell/workers/devshell-worker-linux-x64
+#                                   本地编译的 v3 worker
+#   /usr/bin/devshell               包装脚本，注入 worker 路径后 exec node
 
 pkgname=portable-devshell
 pkgver=1.3.2
@@ -38,6 +38,9 @@ makedepends=(
   'git'
   'pnpm'
   'rust'
+  # linux-musl 的 std。CI 用的是 Arch 的 rust（不是 rustup），缺这个包就会在
+  # 第一个 crate 上报 "can't find crate for core"。
+  'rust-musl'
   # linux-musl 目标的 C 依赖（ring、aws-lc-sys、tree-sitter）需要交叉 C 编译器，
   # 由 zig cc 提供。
   'cargo-zigbuild'
@@ -64,6 +67,12 @@ build() {
   export COREPACK_ENABLE_DOWNLOAD_PROMPT=0
   export CI=1
 
+  # CI 把 makepkg 的 CFLAGS/CXXFLAGS/LDFLAGS 注入环境（-fno-plt、-fexceptions、
+  # -Wp,-D_FORTIFY_SOURCE=3 等 glibc 专用选项）。zig cc 按 musl 目标编译时会
+  # 直接拒绝其中的一部分，aws-lc-sys 的汇编步骤就是这么失败的。交叉编译的 C
+  # 代码由 zig 自己的目标配置决定，这里清掉宿主机的编译选项。
+  unset CFLAGS CXXFLAGS LDFLAGS
+
   pnpm install --frozen-lockfile
   pnpm build
 
@@ -79,15 +88,15 @@ build() {
 package() {
   cd "$pkgname"
 
-  install -d "$pkgdir/opt/$pkgname"
+  install -d "$pkgdir/usr/lib/$pkgname"
   tar xzf "release-assets/portable-devshell-app-linux-x64.tar.gz" \
-    -C "$pkgdir/opt/$pkgname"
+    -C "$pkgdir/usr/lib/$pkgname"
 
   # 自编译的 worker。文件名与上游 workerInstalledAliasFileName() 的约定一致：
   # devshell-worker-linux-x64。包装脚本用 PORTABLE_DEVSHELL_WORKER_LINUX_X64_PATH
   # 指过去，devshell 首次 init 时会把它装进 ~/.devshell/workers/ 并建软链。
   install -Dm755 "target/$_worker_target/release/devshell-worker" \
-    "$pkgdir/opt/$pkgname/workers/devshell-worker-linux-x64"
+    "$pkgdir/usr/lib/$pkgname/workers/devshell-worker-linux-x64"
 
   install -d "$pkgdir/usr/bin"
   cat > "$pkgdir/usr/bin/devshell" <<'WRAPPER'
@@ -95,10 +104,10 @@ package() {
 # 把自带的 v3 musl worker 交给 devshell。两个变量都设：DEVSHELL_WORKER_BIN 是
 # doctor 与 PATH 探测用的显式覆盖，PORTABLE_DEVSHELL_WORKER_LINUX_X64_PATH 是
 # Asset 解析器按 target key 查的那一个。用户显式设置过就不覆盖。
-_w="/opt/portable-devshell/workers/devshell-worker-linux-x64"
+_w="/usr/lib/portable-devshell/workers/devshell-worker-linux-x64"
 export DEVSHELL_WORKER_BIN="${DEVSHELL_WORKER_BIN:-$_w}"
 export PORTABLE_DEVSHELL_WORKER_LINUX_X64_PATH="${PORTABLE_DEVSHELL_WORKER_LINUX_X64_PATH:-$_w}"
-exec /usr/bin/node /opt/portable-devshell/dist/app/Entry.js "$@"
+exec /usr/bin/node /usr/lib/portable-devshell/dist/app/Entry.js "$@"
 WRAPPER
   chmod 755 "$pkgdir/usr/bin/devshell"
 }
