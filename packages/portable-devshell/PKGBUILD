@@ -1,0 +1,104 @@
+# Maintainer: C-Fuego
+#
+# 从源码构建：Rust worker（musl 静态 + x86-64-v3）+ TypeScript 控制面。
+#
+# 为什么不直接封装上游 release：
+#   上游 portable-devshell-app-linux-x64.tar.gz 里的 worker 是在 ubuntu-24.04 上
+#   用 zig 编的通用 x86_64 musl 二进制，不带任何微架构优化。本仓库的目标平台是
+#   CachyOS x86_64-v3（AVX2/BMI2/FMA），worker 是每个终端命令、文件读写都要经过
+#   的热路径，所以这里自己用 cargo zigbuild 重编 musl 目标，并注入
+#   -C target-cpu=x86-64-v3。静态链接让它不依赖系统的 glibc 版本。
+#
+# 版本跟随上游 git tag（update.toml: track = "git-tag"），tag 变即 pkgver 变。
+#
+# 产物布局：
+#   /opt/portable-devshell/          上游 package:app 的部署树（dist + node_modules）
+#   /opt/portable-devshell/workers/devshell-worker-linux-x64
+#                                    本地编译的 v3 worker
+#   /usr/bin/devshell                包装脚本，注入 worker 路径后 exec node
+
+pkgname=portable-devshell
+pkgver=1.3.2
+pkgrel=1
+pkgdesc='Unified local, SSH, container and reverse-connection execution environment for AI clients and developers'
+arch=('x86_64')
+url='https://github.com/Aromatic05/portable-devshell'
+# 上游仓库没有 LICENSE 文件，package.json 与各子包也都没写 license 字段
+# （GitHub API 的 license 为 null）。按 AUR 惯例声明 unknown，不做推测。
+license=('unknown')
+
+depends=(
+  'nodejs>=24'
+  # worker 是 musl 静态链接，不需要 libc 的运行时；node 本体仍然要。
+  'glibc'
+  'gcc-libs'
+)
+
+makedepends=(
+  'git'
+  'pnpm'
+  'rust'
+  # linux-musl 目标的 C 依赖（ring、aws-lc-sys、tree-sitter）需要交叉 C 编译器，
+  # 由 zig cc 提供。
+  'cargo-zigbuild'
+  'zig'
+)
+
+# worker 是 stripped 的 musl 静态二进制，控制面是上游已编译的 JS 与 node_modules；
+# 两者都不需要 makepkg 再处理一遍，debug 包也没有意义。
+options=('!strip' '!debug')
+
+# 源码跟 tag。tag 名是 v1.3.2，pkgver 是 1.3.2。
+_tag="v${pkgver}"
+source=("$pkgname::git+$url#tag=$_tag")
+sha256sums=('SKIP')
+
+# 上游把 pnpm 固定在 packageManager 字段（10.13.1），Arch 的 pnpm 12 会按该字段
+# 自动切到 10.13.1，所以 lockfileVersion 9.0 的 pnpm-lock.yaml 能原样用。
+# COREPACK_ENABLE_DOWNLOAD_PROMPT 关掉 corepack 的交互确认，CI 里不能卡住。
+_worker_target='x86_64-unknown-linux-musl'
+
+build() {
+  cd "$pkgname"
+
+  export COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+  export CI=1
+
+  pnpm install --frozen-lockfile
+  pnpm build
+
+  # musl 静态 + v3。cargo zigbuild 只在链接阶段用 zig，RUSTFLAGS 照常生效。
+  # --locked 用上游 Cargo.lock 里钉死的版本，不在这里解析新依赖。
+  RUSTFLAGS="-C target-cpu=x86-64-v3 -C opt-level=3" \
+    cargo zigbuild --locked -p devshell-worker --release --target "$_worker_target"
+
+  # 生成与上游 release 同构的部署树（dist + prod node_modules + install manifest）。
+  pnpm package:app -- --output-dir ./release-assets
+}
+
+package() {
+  cd "$pkgname"
+
+  install -d "$pkgdir/opt/$pkgname"
+  tar xzf "release-assets/portable-devshell-app-linux-x64.tar.gz" \
+    -C "$pkgdir/opt/$pkgname"
+
+  # 自编译的 worker。文件名与上游 workerInstalledAliasFileName() 的约定一致：
+  # devshell-worker-linux-x64。包装脚本用 PORTABLE_DEVSHELL_WORKER_LINUX_X64_PATH
+  # 指过去，devshell 首次 init 时会把它装进 ~/.devshell/workers/ 并建软链。
+  install -Dm755 "target/$_worker_target/release/devshell-worker" \
+    "$pkgdir/opt/$pkgname/workers/devshell-worker-linux-x64"
+
+  install -d "$pkgdir/usr/bin"
+  cat > "$pkgdir/usr/bin/devshell" <<'WRAPPER'
+#!/bin/sh
+# 把自带的 v3 musl worker 交给 devshell。两个变量都设：DEVSHELL_WORKER_BIN 是
+# doctor 与 PATH 探测用的显式覆盖，PORTABLE_DEVSHELL_WORKER_LINUX_X64_PATH 是
+# Asset 解析器按 target key 查的那一个。用户显式设置过就不覆盖。
+_w="/opt/portable-devshell/workers/devshell-worker-linux-x64"
+export DEVSHELL_WORKER_BIN="${DEVSHELL_WORKER_BIN:-$_w}"
+export PORTABLE_DEVSHELL_WORKER_LINUX_X64_PATH="${PORTABLE_DEVSHELL_WORKER_LINUX_X64_PATH:-$_w}"
+exec /usr/bin/node /opt/portable-devshell/dist/app/Entry.js "$@"
+WRAPPER
+  chmod 755 "$pkgdir/usr/bin/devshell"
+}

@@ -1,0 +1,21 @@
+pkgbase = portable-devshell
+	pkgdesc = Unified local, SSH, container and reverse-connection execution environment for AI clients and developers
+	pkgver = 1.3.2
+	pkgrel = 1
+	url = https://github.com/Aromatic05/portable-devshell
+	arch = x86_64
+	license = unknown
+	makedepends = git
+	makedepends = pnpm
+	makedepends = rust
+	makedepends = cargo-zigbuild
+	makedepends = zig
+	depends = nodejs>=24
+	depends = glibc
+	depends = gcc-libs
+	options = !strip
+	options = !debug
+	source = portable-devshell::git+https://github.com/Aromatic05/portable-devshell#tag=v1.3.2
+	sha256sums = SKIP
+
+pkgname = portable-devshell

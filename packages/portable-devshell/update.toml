@@ -1,0 +1,8 @@
+strategy = "source"
+# 上游按 v1.3.2 这种语义化 tag 发版，release 资产与 tag 一一对应。
+# pkgver 直接取 tag 去掉 v；tag 变了 CI 提 PR 改 pkgver 并重置 pkgrel。
+track = "git-tag"
+git = "https://github.com/Aromatic05/portable-devshell"
+tag_pattern = '^v\d+\.\d+\.\d+$'
+pkgver_from = "strip_v"
+on_update = "pull-request"

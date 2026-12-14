@@ -1,0 +1,20 @@
+# 载荷是上游的 TypeScript 部署树（/opt 下的 dist + node_modules）加一个自编译的
+# musl 静态 worker。namcap 只按系统包推断，对这类载荷结构性失效：
+#
+#   shebangdepends   node_modules 里成千上万个 .js 的 #!/usr/bin/env node 会被当成
+#                    需要逐个声明依赖；运行时用的是 nodejs 这一个包
+#   pydepends       个别依赖自带 .py 辅助脚本，同样解析不到系统包里
+#   elfpaths        namcap 只认 /usr、/bin、/sbin、/lib 下的 ELF；本包的 worker
+#                    按上游约定放在 /opt/portable-devshell/workers/
+#   sodepends /     worker 是 musl 静态链接，NEEDED 为空，这两条没有可分析对象
+#   unusedsodepends
+#   rpath / runpath 静态二进制不含 RPATH；node_modules 无 .node 原生模块
+#
+# 其余规则（许可、pacman 元数据、属主、hook、变量、symlink 权限）照常生效。
+shebangdepends
+pydepends
+elfpaths
+sodepends
+unusedsodepends
+rpath
+runpath
