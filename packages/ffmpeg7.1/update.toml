@@ -1,4 +1,0 @@
-track = "aur"
-url = "https://aur.archlinux.org/ffmpeg7.1.git"
-commit = "84a9dd07f375c0ccac1634c136063e29d77b6172"
-strategy = "source"
