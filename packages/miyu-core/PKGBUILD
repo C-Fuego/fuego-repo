@@ -12,7 +12,7 @@
 pkgname=miyu-core
 _version=2026.12.0
 pkgver=2026.12.0
-pkgrel=1
+pkgrel=2
 pkgdesc='Miyu, an AI assistant that runs on your own computer: the core and the command line'
 arch=('x86_64' 'aarch64')
 url='https://github.com/miyu-agent/miyu'
