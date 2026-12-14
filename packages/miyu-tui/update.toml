@@ -1,4 +1,4 @@
 track = "aur"
 url = "https://aur.archlinux.org/miyu-tui.git"
-commit = "b2f2309a07d7990c9c0b8af61a605c720bfb4865"
+commit = "19a6e1cde18d9099cba43abfffdd3bd8004f00c3"
 strategy = "source"
