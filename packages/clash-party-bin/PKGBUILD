@@ -5,7 +5,7 @@ pkgname=clash-party-bin
 _appname='Clash Party'
 pkgver=2.0.5
 _electronversion=43
-pkgrel=1
+pkgrel=2
 pkgdesc=":electron: Another Mihomo GUI."
 arch=(
     'aarch64'
