@@ -1,4 +1,4 @@
 track = "aur"
 url = "https://aur.archlinux.org/osu-lazer-tachyon-bin.git"
-commit = "3f9155c703e0a2f55624f276492c6f6e31cd4fe3"
+commit = "260ff2613271b52b240c865c2a61dbe7a0f5438f"
 strategy = "binary"
