@@ -1,7 +1,7 @@
 pkgbase = fcitx5-wetypex
 	pkgdesc = Native Linux compatibility layer for WeType on Fcitx5
 	pkgver = 3.0.3.697
-	pkgrel = 3
+	pkgrel = 4
 	url = https://github.com/panxuc/fcitx5-wetypex
 	install = fcitx5-wetypex.install
 	arch = x86_64
