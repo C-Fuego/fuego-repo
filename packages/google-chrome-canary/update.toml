@@ -1,4 +1,4 @@
 track = "aur"
 url = "https://aur.archlinux.org/google-chrome-canary.git"
-commit = "d3e129586cb8d8b3f9fc870da1b28b5ff8378b76"
+commit = "f231f429c8cd31aae660f0cf2c92bf54938f3d0f"
 strategy = "binary"

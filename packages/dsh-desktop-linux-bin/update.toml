@@ -1,4 +1,4 @@
 track = "aur"
 url = "https://aur.archlinux.org/dsh-desktop-linux-bin.git"
-commit = "fc6fe17c615ff8d65008f8afc6f5905c45a34355"
+commit = "12250128d5fbdea4354b70896d3546de70d2af8f"
 strategy = "binary"
