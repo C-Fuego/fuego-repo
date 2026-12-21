@@ -1,4 +1,4 @@
 track = "aur"
 url = "https://aur.archlinux.org/clash-party-bin.git"
-commit = "b228fd947dcadba0d4bc16d1c17a70f233a7ad64"
+commit = "770cb3e054b576209d60d3f88d5be95ef7370372"
 strategy = "source"

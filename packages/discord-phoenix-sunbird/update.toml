@@ -1,4 +1,4 @@
 track = "aur"
 url = "https://aur.archlinux.org/discord-phoenix-sunbird.git"
-commit = "f5fdffb5496ce775f190792a55b2d71726b575f1"
+commit = "1f75abe8693c243305c660031e4448ddcaf06e85"
 strategy = "binary"
