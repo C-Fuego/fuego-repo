@@ -1,4 +1,4 @@
 track = "aur"
 strategy = "binary"
 url = "https://aur.archlinux.org/steamcommunity302.git"
-commit = "166c124c75b3fd31effd39e105453070ce64ff6c"
+commit = "af87935b4ccec3ebd3bb62a94324399f19fbf313"
