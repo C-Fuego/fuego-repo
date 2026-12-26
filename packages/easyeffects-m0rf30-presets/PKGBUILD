@@ -2,7 +2,7 @@
 pkgname=easyeffects-m0rf30-presets
 _origin=easyeffects-presets
 pkgver=1.3.0 # renovate: datasource=github-releases depName=M0Rf30/easyeffects-presets
-pkgrel=1
+pkgrel=2
 pkgdesc="Community Presets for Easyeffects: curated EQ, bass, loudness, immersive dynamics and headphone-virtualization (HeSuVi, EFOtech MLV, SOFA HRTF) presets"
 arch=('any')
 url="https://github.com/M0Rf30/${_origin}"
