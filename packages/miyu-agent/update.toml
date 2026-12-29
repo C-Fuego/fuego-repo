@@ -1,4 +1,4 @@
 track = "aur"
 url = "https://aur.archlinux.org/miyu-agent.git"
-commit = "ad192d0748b794f63ba5d4b3e71dc2e513464ea0"
+commit = "45328513921539e9c08d5b9bf04324ab2b1d0b6e"
 strategy = "source"
