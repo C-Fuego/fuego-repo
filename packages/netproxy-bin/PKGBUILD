@@ -1,0 +1,33 @@
+# Maintainer: C-Fuego
+# Binary repack of the upstream Linux .deb: the desktop manager (bundled JRE),
+# the Go host daemon, sing-box, the web panel and the systemd unit, as published.
+# Nothing is rebuilt locally, so this is strategy = "binary" and the version
+# follows upstream's release tag.
+
+pkgname=netproxy-bin
+pkgver=9.2.7
+_build=1353
+pkgrel=1
+pkgdesc="Transparent proxy tool based on sing-box, with desktop manager, host daemon and web panel"
+arch=('x86_64')
+url="https://github.com/NetProxy-Project/NetProxy"
+license=('GPL-3.0-only')
+depends=(
+  glibc gcc-libs systemd shadow
+  zlib zstd
+  libx11 libxext libxi libxrender libxtst
+  fontconfig freetype2 libglvnd
+)
+provides=('netproxy')
+options=('!strip' '!debug')
+install="${pkgname}.install"
+source=("NetProxy_v${pkgver}_${_build}_linux_amd64.deb::https://github.com/NetProxy-Project/NetProxy/releases/download/v${pkgver}/NetProxy_v${pkgver}_${_build}_linux_amd64.deb")
+sha256sums=('6ce3e958de56e1947b389321188a3caf9c542a1d712b26be37f5983d79789873')
+
+package() {
+  local deb="NetProxy_v${pkgver}_${_build}_linux_amd64.deb"
+  # The payload is Debian's data.tar.xz; it carries /opt/netproxy, the systemd
+  # unit and the desktop entry, with relative symlinks inside the bundled JRE
+  # that must survive verbatim.
+  bsdtar -xOf "$deb" data.tar.xz | tar -xJf - -C "$pkgdir"
+}

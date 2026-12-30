@@ -1,0 +1,25 @@
+# Packages that follow a GitHub *release asset* (a prebuilt artifact, not a git tree).
+#
+# One entry per package; `scripts/sync-release-asset.py <package>` does the bump and
+# `.github/workflows/sync-release-assets.yml` runs it for every entry below. Adding a
+# package here means no new code: the script rewrites pkgver (and any extra PKGBUILD
+# variable named in `fields`), the source asset name/URL and sha256sums, then the
+# committed .SRCINFO.
+#
+# keys:
+#   upstream      owner/repo
+#   asset         regex matched against asset names (fullmatch). A named group
+#                 `version` supplies pkgver; if absent, pkgver comes from the tag
+#                 through `tag_regex`.
+#   tag_regex     regex matched against the release tag, named group `version`
+#                 (default: ^v?(?P<version>[0-9][0-9A-Za-z._-]*)$)
+#   fields        optional table: PKGBUILD variable -> asset regex group name
+
+[packages.ttf-jetbrains-maple-mono-nf-xx-xx-xx]
+upstream = "SpaceTimee/Fusion-JetBrainsMapleMono"
+asset = '^JetBrainsMapleMono-NF-XX-XX-XX\.zip$'
+
+[packages.netproxy-bin]
+upstream = "NetProxy-Project/NetProxy"
+asset = '^NetProxy_v(?P<version>[0-9][^_]*)_(?P<build>[0-9]+)_linux_amd64\.deb$'
+fields = { _build = "build" }

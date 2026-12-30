@@ -1,0 +1,41 @@
+# Mirrors the Debian maintainer scripts: a dedicated system account, the host
+# daemon's own data migration, and the systemd unit. Service actions are skipped
+# where systemd is not running (chroot, container image build).
+post_install() {
+  if ! getent passwd netproxy >/dev/null; then
+    useradd --system --user-group --no-create-home --home-dir /var/lib/netproxy --shell /usr/bin/nologin netproxy
+  fi
+  if [ -d /run/systemd/system ]; then
+    /opt/netproxy/host/bin/netproxyd install-preserve || true
+    systemctl daemon-reload
+    systemctl enable netproxyd.service
+    systemctl start netproxyd.service || true
+  fi
+}
+
+pre_upgrade() {
+  if [ -d /run/systemd/system ]; then
+    systemctl stop netproxyd.service || true
+  fi
+}
+
+post_upgrade() {
+  if [ -d /run/systemd/system ]; then
+    /opt/netproxy/host/bin/netproxyd install-upgrade || true
+    systemctl daemon-reload
+    systemctl restart netproxyd.service || true
+  fi
+}
+
+pre_remove() {
+  if [ -d /run/systemd/system ]; then
+    systemctl stop netproxyd.service || true
+    systemctl disable netproxyd.service || true
+  fi
+}
+
+post_remove() {
+  if [ -d /run/systemd/system ]; then
+    systemctl daemon-reload
+  fi
+}

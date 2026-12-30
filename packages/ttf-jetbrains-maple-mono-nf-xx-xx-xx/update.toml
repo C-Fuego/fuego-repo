@@ -1,3 +1,3 @@
 track = "workflow"
-workflow = ".github/workflows/sync-maple-mono-nf.yml"
+workflow = ".github/workflows/sync-release-assets.yml"
 strategy = "data"

@@ -1,0 +1,109 @@
+name: Sync GitHub release assets
+
+# One scheduled job for every package whose upstream ships a prebuilt asset
+# (binary repacks, fonts). The package list and its asset matching live in
+# scripts/data/release-assets.toml; adding a package means one config entry,
+# not a new workflow. Bumping pkgver + checksum is scripts/sync-release-asset.py.
+#
+# The commit is pushed with GITHUB_TOKEN, and a token push does not trigger
+# other workflows, so build.yml is dispatched explicitly afterwards -- same
+# shape as the AUR sync.
+
+on:
+  schedule:
+    - cron: '41 4 * * *'
+  workflow_dispatch:
+    inputs:
+      package:
+        description: 'Only this package (blank = every entry in release-assets.toml)'
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  # Shared with the other main-branch writers so two scheduled jobs cannot
+  # race each other into a non-fast-forward push.
+  group: main-branch-updates
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Sync release assets
+        id: sync
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ONLY_PACKAGE: ${{ inputs.package }}
+        run: |
+          set -Eeuo pipefail
+          mapfile -t packages < <(python3 - <<'PY'
+          import tomllib
+          from pathlib import Path
+          data = tomllib.loads(Path('scripts/data/release-assets.toml').read_text())['packages']
+          print('\n'.join(sorted(data)))
+          PY
+          )
+          if [[ -n "$ONLY_PACKAGE" ]]; then
+            packages=("$ONLY_PACKAGE")
+          fi
+          changed=()
+          for package in "${packages[@]}"; do
+            echo "== $package"
+            python3 scripts/sync-release-asset.py "$package"
+            if [[ -n "$(git status --porcelain -- "packages/$package")" ]]; then
+              changed+=("$package")
+            fi
+          done
+          if (( ${#changed[@]} == 0 )); then
+            echo "No package moved."
+            exit 0
+          fi
+          {
+            echo 'changed<<CHANGED_EOF'
+            printf '%s\n' "${changed[@]}"
+            echo 'CHANGED_EOF'
+          } >> "$GITHUB_OUTPUT"
+          echo "changed: ${changed[*]}"
+
+      - name: Commit and dispatch the build
+        if: steps.sync.outputs.changed != ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CHANGED: ${{ steps.sync.outputs.changed }}
+        run: |
+          set -Eeuo pipefail
+          mapfile -t changed <<< "$CHANGED"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for package in "${changed[@]}"; do
+            git add -- "packages/$package/PKGBUILD" "packages/$package/.SRCINFO"
+          done
+          if git diff --cached --quiet; then
+            echo "Nothing staged."
+            exit 0
+          fi
+          git commit -m "chore(release): follow upstream release for ${changed[*]}"
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" pull --rebase origin main
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" push origin HEAD:main
+          list="$(IFS=,; echo "${changed[*]}")"
+          gh workflow run build.yml -f packages="$list" -f make_jobs=3
+          {
+            echo "### Release sync: ${changed[*]}"
+            echo
+            echo "Committed to main; build.yml dispatched for \`$list\`."
+          } >> "$GITHUB_STEP_SUMMARY"
