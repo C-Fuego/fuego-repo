@@ -51,6 +51,14 @@ permissions:
   contents: read
   packages: read
 
+# Serialise builds on main: two pushes in quick succession (a merged PR right
+# before a sync commit, say) must not compile the same package twice. Never
+# cancel a build that is already in progress — a half-built matrix would leave
+# the publish job in an ambiguous state.
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: false
+
 env:
   REPOSITORY_NAME: fuego-repo
   # The pacman repository lives in an R2 bucket, not in a GitHub Release: the
