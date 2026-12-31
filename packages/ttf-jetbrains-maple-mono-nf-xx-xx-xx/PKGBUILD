@@ -12,7 +12,7 @@
 # replaced.
 
 pkgname=ttf-jetbrains-maple-mono-nf-xx-xx-xx
-pkgver=1.2304.79
+pkgver=1.2304.80
 pkgrel=2
 pkgdesc="JetBrains Maple Mono NF: JetBrains Mono & Maple Mono fused, with Nerd Font icons"
 arch=(any)
@@ -21,7 +21,7 @@ license=(OFL)
 provides=(ttf-jetbrains-maple-mono)
 conflicts=(ttf-jetbrains-maple-mono)
 source=("JetBrainsMapleMono-NF-XX-XX-XX-${pkgver}.zip::https://github.com/SpaceTimee/Fusion-JetBrainsMapleMono/releases/download/${pkgver}/JetBrainsMapleMono-NF-XX-XX-XX.zip")
-sha256sums=('5aef50bdaee16d4adf36207b4f0e4eefb87a4f9636aeb75959ae32c8133b2c75')
+sha256sums=('5412e33743ce228ec7656ab56d265c1bdfbdd4a196878daa6d906adc2129cd7d')
 
 package() {
   find . -type f -name '*.ttf' -exec \
