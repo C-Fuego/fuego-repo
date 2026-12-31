@@ -243,3 +243,34 @@ jobs:
         run: |
           set -Eeuo pipefail
           bash source/scripts/publish-r2.sh
+
+      - name: Clear removal markers that have been applied
+        if: steps.removals.outputs.changed == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -Eeuo pipefail
+          # The marker is a request, not a log: once the named packages are out
+          # of the published repository it has nothing left to say, and keeping
+          # it means every future replay of removals/ rescans it. The published
+          # directory is the state *after* the removal above, so this is the
+          # point where "applied" is observable.
+          bash source/scripts/prune-removal-markers.sh \
+            "$GITHUB_WORKSPACE/source" "$GITHUB_WORKSPACE/published/x86_64" --apply
+          cd source
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A removals
+          if git diff --cached --quiet; then
+            printf 'No removal marker needed clearing.\n'
+            exit 0
+          fi
+          # [skip ci]: the repository is already updated and published; this
+          # commit only tidies the markers and must not start another removal.
+          git commit -m "chore(removals): clear applied removal markers [skip ci]"
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" \
+            pull --rebase origin main
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" \
+            push origin HEAD

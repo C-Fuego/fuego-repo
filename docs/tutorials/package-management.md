@@ -85,6 +85,12 @@ PKGBUILD_DEFAULT_MAKE_JOBS=2
 2. 从 R2 的 `x86_64-v3/` 前缀下删除匹配 `pkgname` 的所有当前版本及签名。
 3. 从剩余软件包重新生成 `fuego-repo.db` 和 `fuego-repo.files`。
 4. 更新 SHA256、签名和单提交 `repo` 快照。
+5. 用 `scripts/prune-removal-markers.sh` 清掉**已经生效**的删除记录
+   （记录是「把这些包从发布库删掉」的请求，不是日志；删完就该消失，
+   否则每次重放 `removals/` 都要把早已完成的请求再扫一遍）。
+
+删除记录仍保留的两种情况：目标包还在发布库里（删除没做完，只能靠重放），
+或者该名字又回到了 `packages/` 下（`remove.yml` 拒绝删它，需要人工处理）。
 
 删除完成后，`sudo pacman -Sy` 刷新数据库即可确认：
 
