@@ -42,7 +42,9 @@ on:
     paths:
       - "packages/**"
       - "config/**"
-      - "scripts/**"
+      # Only the per-package overlays change what is built; the build tooling
+      # itself is covered by check.yml and the builder generation input.
+      - "scripts/overlays/**"
       - ".github/workflows/build.yml"
 
 permissions:

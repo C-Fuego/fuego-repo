@@ -99,8 +99,7 @@ soname 扫描脚本对已发布的包再做一次深度复查，发现依赖过�
 `scripts/bot/update.py`，处理 `track` 为 `git-tag` / `git-tag-pin` / `git-commit` /
 `git-vcs` 且 `on_update = "pull-request"`（默认）的包。检测到上游变化时，它会在分支上
 更新 `PKGBUILD` 和 `.SRCINFO`，并开一个指派给仓库所有者的 PR，
-**不自动合并**。这是声明式更新（类似 lilac 的 `update_on`），和下面基于
-`.nvchecker.toml` 的 issue 追踪互补：那个只报告漂移，这个直接给出可审阅的改动。
+**不自动合并**。这是声明式更新（类似 lilac 的 `update_on`），直接给出可审阅的改动。
 
 
 **Sync dae release** 工作流每天 `02:17 UTC` 运行 `scripts/sync-dae-release.sh`：
@@ -281,7 +280,11 @@ AUR + 私人仓库包（本机实测约 2 秒），也能发现由传递依赖�
 仓库侧的自动化：
 
 - 推送 `packages/**` 或 `scripts/overlays/**` 时，`build.yml` 只重建变化的
-  包，不把依赖者拖进构建；依赖 ABI 断裂由 ABI watch 定点修复。
+  包，不把依赖者拖进构建；依赖 ABI 断裂由 ABI watch 定点修复。只改
+  `update.toml` / `.rebuild-cooldown` 这类元数据不会触发重建。
+- 所有需要请求构建的地方（`manage.sh`、`sync.yml`、ABI watch 的 stale 派发）
+  都走 `scripts/request-build.sh`：参数只拼一份，派发前发现目标包已有
+  queued/in_progress 的 `Build <pkg>` job 就跳过。
 - `dependency-drift.yml`（ABI watch）每 2 小时同时跑两件事：比对 `.BUILDINFO`
   里记录的依赖版本，以及扫描已发布包的 ELF `NEEDED`（后者才抓得住 openvino
   这类换了 SONAME 的提供者）。两个检测器都必须打印 `SUMMARY` 行；任一没跑起来
@@ -388,7 +391,7 @@ bash tests/test-static-checks.sh
 ## 构建平台优化（P1–P5）
 
 - **P1 干净构建**：CachyOS-v3 `devtools` clean chroot；`workflow_dispatch` 可选 `legacy` / `chroot`（默认 legacy，push 始终 legacy）；基线按 builder generation / 架构 / 配置指纹缓存，每包工作副本用后删除；同批次 DAG 依赖通过只读临时仓库传递。切换前必须完成 3 次连续 chroot shadow-run 验收。
-- **P2 上游追踪**：两条互补的路。`packages/*/.nvchecker.toml` + 每日 workflow 报告漂移（开/更新 issue，不改 PKGBUILD）；`update.toml` 选择 Git track 并启用 `pull-request` 时，`scripts/bot/update.py` 在上游有变化时更新 PKGBUILD 并开 PR，不自动合并。
+- **P2 上游追踪**：`update.toml` 是唯一声明。`scripts/bot/update.py` 按 `track`（`aur` / `git-tag` / `git-tag-pin` / `git-commit` / `release-asset` / `manual`）在 `upstream-bot.yml` 与 `sync.yml` 里统一检测上游变化，更新 PKGBUILD 并开 PR，不自动合并。
 - **P3 失败闭环**：失败分类与根因进入去重 issue，构建恢复后关闭。
 - **P4 升级验证**：隔离 chroot 中先安装已发布的旧版本，再升级到本轮新构建的包，抓只有升级才暴露的问题（provides/conflicts 写错、SONAME 变了但版本号没变、包改名残留）；对 `linuxqq-wayland-fix-git`（VCS）和 `folia` / `folia-rust`（跟 tag）执行，缺少旧版时明确标记不可验证。
 - **P5 质量留痕**：默认执行 `check()`；仅 `.skip-check` 可显式豁免；namcap issue 按包 + 规范化警告内容去重，`.namcap-ignore` 支持逐条长期豁免。

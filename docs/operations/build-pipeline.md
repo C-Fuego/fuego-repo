@@ -239,7 +239,7 @@ For local rootless Podman validation, the unprivileged default runtime blocks ne
 
 Upstream tracking is declarative per package through `packages/<name>/update.toml` (AUR mirror, git tag/pin/commit/vcs, or GitHub release asset). `.github/workflows/upstream-bot.yml` runs `scripts/bot/update.py` twice daily and opens a pull request per available update; nothing is merged automatically.
 
-Packages with dedicated updaters (such as `dsh-desktop-linux-bin`) validate and bump their own sources, so a second issue-based watch would only duplicate the work. Each package's `update.toml` declares whether it uses a dedicated `workflow` or one of the `git-*` tracks handled by `scripts/bot/update.py`. The manifest gate rejects a `workflow` path not tracked by Git. `.nvchecker.toml` remains separate and only reports upstream changes.
+Packages with dedicated updaters (such as `dsh-desktop-linux-bin`) validate and bump their own sources, so a second issue-based watch would only duplicate the work. Each package's `update.toml` declares whether it uses a dedicated `workflow` or one of the `git-*` tracks handled by `scripts/bot/update.py`. The manifest gate rejects a `workflow` path not tracked by Git.
 
 ### P3 — build failure issues
 

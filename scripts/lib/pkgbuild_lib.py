@@ -63,6 +63,11 @@ PIPELINE_PATHS = (
 #: Declaration file listing the rebuild triggers .SRCINFO cannot express.
 REBUILD_ON_FILENAME = ".rebuild-on"
 
+#: Per-package bookkeeping files that never change a built artifact: the
+#: updater declaration and the rebuild cooldown.  Editing them alone must not
+#: select the package.
+METADATA_ONLY_FILES = frozenset({"update.toml", ".rebuild-cooldown"})
+
 #: The single parser for those declarations (shared with the CI soname checks).
 REBUILD_TRIGGER_HELPER = Path("scripts/list-rebuild-triggers.sh")
 
@@ -512,6 +517,13 @@ def classify_changes(
             impact.infrastructure.append(path)
             continue
         if len(parts) >= 3 and parts[0] == "packages" and parts[1] in available:
+            if len(parts) == 3 and parts[2] in METADATA_ONLY_FILES:
+                # The updater declaration (and rebuild-trigger metadata) says
+                # where a package comes from, not what it builds to: changing
+                # it must not cost a 134 MB font recompile.  The PKGBUILD and
+                # .SRCINFO edits that come with a real update still select it.
+                impact.ignored.append(path)
+                continue
             impact.direct.add(parts[1])
             impact.explain(parts[1], f"direct: {path}")
             continue

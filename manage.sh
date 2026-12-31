@@ -317,8 +317,11 @@ build_one_package() {
     require_gh || return
     make_jobs="$(select_one '编译线程数' "${default_make_jobs} （默认）" 1 2 3 4)" || return
     package_csv="$package_name"
-    gh workflow run build.yml --repo "$github_repository" --ref main \
-        -f "packages=${package_csv}" -f "make_jobs=${make_jobs%% *}"
+    "${repo_root}/scripts/request-build.sh" \
+        --repo "$github_repository" \
+        --ref main \
+        --make-jobs "${make_jobs%% *}" \
+        "$package_csv"
     printf '已请求构建：%s（编译线程数：%s）\n' "$package_name" "${make_jobs%% *}"
 }
 
@@ -537,11 +540,11 @@ build_packages() {
     )" || return
     make_jobs="${jobs_choice%% *}"
 
-    gh workflow run build.yml \
+    "${repo_root}/scripts/request-build.sh" \
         --repo "$github_repository" \
         --ref main \
-        -f "packages=${package_csv}" \
-        -f "make_jobs=${make_jobs}"
+        --make-jobs "$make_jobs" \
+        "$package_csv"
     if [[ "$package_csv" == "all" ]]; then
         printf '已请求构建全部软件包（编译线程数：%s）。\n' "$make_jobs"
     else
@@ -734,11 +737,12 @@ triage_failed_builds() {
             ;;
         '重跑失败的软件包')
             packages_csv="$(IFS=,; printf '%s' "${failed_packages[*]}")"
-            gh workflow run build.yml \
+            "${repo_root}/scripts/request-build.sh" \
                 --repo "$github_repository" \
                 --ref main \
-                -f "packages=${packages_csv}" \
-                -f "make_jobs=4"
+                --make-jobs 4 \
+                --no-dedupe \
+                "$packages_csv"
             printf '已请求重新构建：%s\n' "$packages_csv"
             ;;
     esac

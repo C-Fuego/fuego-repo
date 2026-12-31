@@ -162,6 +162,23 @@ class SelectPackagesTests(unittest.TestCase):
         after = self.commit("update source registry")
         self.assertEqual(self.select(before, after), [])
 
+    def test_package_metadata_change_does_not_rebuild(self):
+        self.add_package("foo")
+        self.add_package("bar")
+        before = self.commit("base")
+        (self.root / "packages/foo/update.toml").write_text('track = "manual"\n', encoding="utf-8")
+        (self.root / "packages/foo/.rebuild-cooldown").write_text("0\n", encoding="utf-8")
+        after = self.commit("metadata only")
+        self.assertEqual(self.select(before, after), [])
+
+    def test_real_package_change_still_rebuilds_with_metadata(self):
+        self.add_package("foo")
+        before = self.commit("base")
+        (self.root / "packages/foo/update.toml").write_text('track = "manual"\n', encoding="utf-8")
+        (self.root / "packages/foo/PKGBUILD").write_text("pkgver=2\n", encoding="utf-8")
+        after = self.commit("real change")
+        self.assertEqual(self.select(before, after), ["foo"])
+
     def test_rebuild_on_package_edge_propagates(self):
         self.install_lister()
         self.add_package("toolchain")

@@ -245,12 +245,13 @@ rebuild_is_queued() {
 
 dispatch_once() {
   local packages="$1"
-  if gh workflow run build.yml \
+  if "$script_dir/request-build.sh" \
     --repo "$GITHUB_REPOSITORY" \
-    -f packages="$packages" \
-    -f make_jobs=4 \
-    -f bump_pkgrel=true \
-    -f allow_partial_publish=true; then
+    --ref main \
+    --make-jobs 4 \
+    --bump-pkgrel \
+    --partial \
+    "$packages"; then
     return 0
   fi
   if rebuild_is_queued "$packages"; then

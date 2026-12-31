@@ -129,10 +129,11 @@ jobs:
           # AUR update sits in git until some unrelated check happens to
           # dispatch a build. Only packages whose AUR sources really changed are
           # synced, so this is not a periodic rebuild.
-          gh workflow run build.yml \
+          scripts/request-build.sh \
             --repo "$GITHUB_REPOSITORY" \
-            -f packages="$PACKAGES" \
-            -f make_jobs=4
+            --ref main \
+            --make-jobs 4 \
+            "$PACKAGES"
           printf 'Dispatched a rebuild for: %s\n' "$PACKAGES"
 
       - name: Fail the run on partial sync failures
