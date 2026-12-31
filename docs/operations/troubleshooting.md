@@ -53,13 +53,7 @@ CDN 边不同步（mirror 404 而源站 200）。构建脚本已带 `retry_trans
 dsh 的 `build()` 对账失败说明上游资产的 depend 集合变了：按错误信息改本地 `depends=()`（PKGBUILD + `makepkg --printsrcinfo` 同步 `.SRCINFO`），这是唯一需要人工的语义判断点。
 上游源文件的校验和失效时，`auto-repair` 会按 `update.toml` 的 `workflow` 字段派发支持手动触发的更新工作流，不在本地改哈希。先用 `./manage.sh packages show <pkgbase>` 核对更新方式和工作流路径；没有可派发工作流时需人工检查。
 
-### `[upstream]` issue 长期挂着
-nvchecker 发现上游新版本但发布未跟进。按 [依赖管理](../reference/dependency-management.md#vendored-依赖的升级流程) 的 vendored 依赖升级流程处理；closed 即代表已追平。
-
 ## 本机环境类
-
-### `doctor.sh` 报 legacy 单元失败
-`emoeem-repo-update` 系列是已废弃的旧客户端残留：`sudo scripts/remove-legacy-repo-update.sh --apply`。
 
 ### 本地构建要求
 CachyOS 主机 + cachyos-v3 仓库启用（`build-in-arch.sh` 会检查）；x86-64-v3 目标由 `validate-build-policy.sh` 强制。其他主机用 CachyOS-v3 builder 镜像。

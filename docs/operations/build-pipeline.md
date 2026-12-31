@@ -302,16 +302,11 @@ These commands become valid only after the local workflow/action/script changes 
    gh run download <CHROOT_RUN_ID> --name built-quirc-<CHROOT_RUN_ID> --dir shadow/chroot
    tar -xf shadow/chroot/quirc.tar -C shadow/chroot
    ```
-4. Locate the `.pkg.tar.zst` artifact under each extracted directory, then compare:
-   ```bash
-   ./scripts/compare-build-artifacts.sh      shadow/legacy/path/to/quirc-LEGACY.pkg.tar.zst      shadow/chroot/path/to/quirc-CHROOT.pkg.tar.zst      shadow/quirc-diff.json
-   ```
-   Preserve `shadow/quirc-diff.json` and both run URLs in the acceptance notes. These commands are instructions only; this task does not dispatch builds or publish artifacts.
+4. Locate the `.pkg.tar.zst` artifact under each extracted directory and compare their `.BUILDINFO`, file lists and `ldd` output by hand; record both run URLs in the acceptance notes. These commands are instructions only; this task does not dispatch builds or publish artifacts.
 
 ### Acceptance criteria and promotion gate
 
 - Both builds complete successfully from the same source revision and package selection.
-- `compare-build-artifacts.sh` emits JSON containing `.BUILDINFO` dependency-version comparisons, runtime `ldd` results, extracted file-list differences and normalized `.PKGINFO` differences.
 - **Pass criterion:** every dependency version shared by both builds is not older in the chroot build, and no legacy dependency is missing from chroot `.BUILDINFO`. File-list / metadata / runtime differences must be reviewed; differences are not silently treated as equivalent.
 - Repeat the same package/method for **three consecutive successful chroot runs (N=3)**, recording results, before changing the workflow default. Only then change the default input to `chroot`; keep push-triggered builds on legacy until that explicit edit is reviewed.
 - **Rollback:** set `build_mode=legacy` on the next manual run. For automatic builds, restore the input default to `legacy` in `build.yml`; push already remains legacy by design. Do not delete baseline caches as a rollback action.

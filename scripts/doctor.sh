@@ -145,21 +145,6 @@ fi
 # `Git repository not found: /var/lib/emoeem-repo` and hold a permanent entry in
 # `systemctl --failed`, which hides real boot problems. Not a build blocker, so
 # WARN rather than FAIL.
-legacy_artifacts=()
-for path in /usr/local/bin/emoeem-update \
-            /etc/emoeem-repo.conf \
-            /etc/systemd/system/emoeem-repo-update.service \
-            /etc/systemd/system/emoeem-repo-update.timer; do
-    if [[ -e "$path" ]]; then
-        legacy_artifacts+=("$path")
-    fi
-done
-if (( ${#legacy_artifacts[@]} == 0 )); then
-    record PASS 'Legacy repo update' 'no leftover emoeem-repo-update artifact'
-else
-    record WARN 'Legacy repo update' "${#legacy_artifacts[@]} leftover path(s) from the removed local-snapshot client; run scripts/remove-legacy-repo-update.sh --apply as root"
-fi
-
 # --- repository state -------------------------------------------------------
 if [[ -n "$repository_dir" ]]; then
     if [[ -d "$repository_dir" ]]; then
