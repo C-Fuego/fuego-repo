@@ -39,11 +39,15 @@ could not run -- a probe failure is never "no update".
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
 import tomllib
+import urllib.error
+import urllib.request
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -56,7 +60,7 @@ from bot import declaration as decl  # noqa: E402
 from bot import pins  # noqa: E402
 
 UPDATE_FILENAME = decl.UPDATE_FILENAME
-TRACKS = decl.GIT_TRACKS
+TRACKS = (*decl.GIT_TRACKS, decl.RELEASE_TRACK)
 ON_UPDATE = decl.ON_UPDATE
 
 #: Exit code meaning "there is at least one update to carry".
@@ -85,6 +89,9 @@ class UpdateSpec:
     on_update: str = "pull-request"
     schedule_cron: str = decl.DEFAULT_SCHEDULE
     schedule_timezone: str = decl.DEFAULT_TIMEZONE
+    asset: str = ""
+    asset_fields: tuple[tuple[str, str], ...] = ()
+    tag_regex: str = ""
 
 
 @dataclass
@@ -186,6 +193,20 @@ def read_specs(root: Path, only: set[str] | None = None, *,
         if not isinstance(git, str) or not git.strip():
             errors.append(f"{name}: update.toml has no git URL")
             continue
+        asset = ""
+        asset_fields: tuple[tuple[str, str], ...] = ()
+        tag_regex = ""
+        if track == decl.RELEASE_TRACK:
+            asset = str(data.get("asset", "")).strip()
+            if not asset:
+                errors.append(f"{name}: release-asset track requires asset regex")
+                continue
+            fields_raw = data.get("fields", {})
+            if not isinstance(fields_raw, dict):
+                errors.append(f"{name}: fields must be a table")
+                continue
+            asset_fields = tuple((str(k), str(v)) for k, v in fields_raw.items())
+            tag_regex = str(data.get("tag_regex", "")).strip()
         on_update = data.get("on_update", "pull-request")
         if isinstance(on_update, str):
             on_update = on_update.strip() or "pull-request"
@@ -212,6 +233,7 @@ def read_specs(root: Path, only: set[str] | None = None, *,
             tag_pattern=str(data.get("tag_pattern", "")).strip(),
             pkgver_from=str(data.get("pkgver_from", "strip_v")).strip() or "strip_v",
             on_update=on_update, schedule_cron=cron, schedule_timezone=timezone,
+            asset=asset, asset_fields=asset_fields, tag_regex=tag_regex,
         )
         if not due_only or schedule_due(spec, now or datetime.now(ZoneInfo("UTC"))):
             specs.append(spec)
@@ -315,8 +337,103 @@ def _pkgrel_next(rel: str) -> str | None:
     return None
 
 
+DEFAULT_TAG_REGEX = r"^v?(?P<version>[0-9][0-9A-Za-z._-]*)$"
+
+
+def _github_repo(git: str) -> str:
+    match = re.fullmatch(r"https?://github\.com/([^/\s]+/[^/\s]+?)(?:\.git)?/?", git.strip())
+    if not match:
+        raise ValueError(f"not a GitHub repository URL: {git!r}")
+    return match.group(1)
+
+
+def _github_latest_release(repo: str) -> dict:
+    headers = {"Accept": "application/vnd.github+json", "User-Agent": "fuego-repo-update"}
+    token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    request = urllib.request.Request(
+        f"https://api.github.com/repos/{repo}/releases/latest", headers=headers
+    )
+    with urllib.request.urlopen(request, timeout=90) as response:
+        return json.load(response)
+
+
+def _download_sha256(url: str, expected_size: int) -> str:
+    request = urllib.request.Request(url, headers={"User-Agent": "fuego-repo-update"})
+    digest = hashlib.sha256()
+    size = 0
+    with urllib.request.urlopen(request, timeout=1800) as response:
+        while chunk := response.read(1024 * 1024):
+            digest.update(chunk)
+            size += len(chunk)
+    if expected_size and size != expected_size:
+        raise ValueError(f"asset size mismatch: downloaded {size}, API says {expected_size}")
+    return digest.hexdigest()
+
+
+def plan_release_asset(spec: UpdateSpec) -> Plan:
+    directory = spec.directory
+    try:
+        repo = _github_repo(spec.git)
+        release = _github_latest_release(repo)
+    except (OSError, ValueError, urllib.error.URLError, json.JSONDecodeError) as exc:
+        return Plan(spec.package, spec.track, False, error=f"release could not be read: {exc}")
+    tag = str(release.get("tag_name", ""))
+    asset_re = re.compile(spec.asset)
+    asset = None
+    groups: dict[str, str] = {}
+    for item in release.get("assets", []):
+        match = asset_re.fullmatch(str(item.get("name", "")))
+        if match:
+            asset, groups = item, match.groupdict()
+            break
+    if asset is None:
+        return Plan(spec.package, spec.track, False, error=f"release {tag} has no asset matching {spec.asset!r}")
+    if groups.get("version"):
+        version = groups["version"]
+    else:
+        tag_match = re.fullmatch(spec.tag_regex or DEFAULT_TAG_REGEX, tag)
+        if not tag_match:
+            return Plan(spec.package, spec.track, False, error=f"tag {tag!r} does not match the tag regex")
+        version = tag_match.group("version")
+    desired = {"pkgver": version}
+    for variable, group in spec.asset_fields:
+        if not groups.get(group):
+            return Plan(spec.package, spec.track, False, error=f"asset {asset.get('name')} has no group {group!r}")
+        desired[variable] = groups[group]
+    current = {name: decl.read_pkgbuild_variable(directory, name) or "" for name in desired}
+    if current == desired:
+        return Plan(spec.package, spec.track, False, old=current["pkgver"], new=version,
+                    ref=tag, detail="already at the newest release")
+    pkgbuild = (directory / "PKGBUILD").read_text(encoding="utf-8")
+    source_match = re.search(
+        r"(?m)^source=\(\"?([^\"\s:]+)::https://github\.com/[^\"\s]+/releases/download/", pkgbuild
+    )
+    if not source_match:
+        return Plan(spec.package, spec.track, False, error="cannot read the release-asset source filename from PKGBUILD")
+    local_name = source_match.group(1)
+    for name, value in desired.items():
+        if f"${{{name}}}" not in pkgbuild:
+            return Plan(spec.package, spec.track, False, error=f"PKGBUILD source does not use ${{{name}}}")
+        local_name = local_name.replace(f"${{{name}}}", value)
+    if "$" in local_name:
+        return Plan(spec.package, spec.track, False, error=f"unexpanded variable in source filename: {local_name!r}")
+    try:
+        digest = _download_sha256(str(asset["browser_download_url"]), int(asset.get("size") or 0))
+    except (OSError, ValueError, urllib.error.URLError, KeyError) as exc:
+        return Plan(spec.package, spec.track, False, error=f"asset download failed: {exc}")
+    edits = [("pkgver", version)]
+    edits += [(var, value) for var, value in desired.items() if var != "pkgver"]
+    edits += [("sha256sums", digest), ("source", f"{local_name}::{asset['browser_download_url']}")]
+    return Plan(spec.package, spec.track, True, old=current["pkgver"], new=version, ref=tag,
+                edits=edits, directory=directory)
+
+
 def plan_package(spec: UpdateSpec) -> Plan:
     directory = spec.directory
+    if spec.track == decl.RELEASE_TRACK:
+        return plan_release_asset(spec)
     if spec.track == "git-tag":
         tags = git_remote_tags(spec.git)
         if tags is None:
@@ -442,6 +559,12 @@ def apply_plan(plan: Plan) -> list[str]:
             text = re.sub(r"(?m)^pkgver=.*$", f"pkgver={new_value}", text, count=1)
         elif field_name == "pkgrel":
             text = re.sub(r"(?m)^pkgrel=.*$", f"pkgrel={new_value}", text, count=1)
+        elif field_name == "sha256sums":
+            text = re.sub(r"(?m)^sha256sums=\('[0-9a-f]{64}'\)$", f"sha256sums=('{new_value}')", text, count=1)
+        elif field_name == "source":
+            continue  # PKGBUILD source uses variables; only .SRCINFO needs the expanded line
+        elif re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", field_name):
+            text = re.sub(rf"(?m)^{re.escape(field_name)}=.*$", f"{field_name}={new_value}", text, count=1)
     if text == original:
         return [f"{plan.package}: no PKGBUILD line changed (edits {plan.edits})"]
     pkgbuild.write_text(text, encoding="utf-8")
@@ -485,6 +608,17 @@ def patch_srcinfo(text: str, edits: list[tuple[str, str]], old_commit: str = "")
             text, count = re.subn(pattern, lambda m, v=new_value: m.group(1) + v, text)
             if count == 0:
                 raise ValueError(f".SRCINFO has no source pinned to #commit={old_commit}")
+        elif field_name == "sha256sums":
+            text, count = re.subn(r"(?m)^\tsha256sums = .*$", f"\tsha256sums = {new_value}", text, count=1)
+            if count != 1:
+                raise ValueError(".SRCINFO has no sha256sums line to update")
+        elif field_name == "source":
+            text, count = re.subn(
+                r"(?m)^\tsource = \S+::https://github\.com/\S+/releases/download/\S+$",
+                lambda _m, v=new_value: f"\tsource = {v}", text, count=1,
+            )
+            if count != 1:
+                raise ValueError(".SRCINFO has no release-asset source line to update")
     return text
 
 

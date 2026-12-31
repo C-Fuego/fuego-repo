@@ -327,6 +327,12 @@ def read_spec(directory: Path, registry: dict) -> dict:
             fields["tag_pattern"] = source.tag_pattern
         if source.track == "git-tag":
             fields["pkgver_from"] = source.pkgver_from
+    elif isinstance(source, decl.ReleaseAssetUpdate):
+        fields.update(track=source.track, git=source.git, asset=source.asset, on_update=source.on_update)
+        if source.tag_regex:
+            fields["tag_regex"] = source.tag_regex
+        for variable, group in source.fields:
+            fields[f"field:{variable}"] = group
     return fields
 
 

@@ -29,7 +29,8 @@ BUILD_STRATEGIES = ("source", "vcs", "binary", "data")
 BUILD_STRATEGY_ALIASES = {"binary-repack": "binary"}
 REGISTRY_KINDS = ("manual", "workflow")
 GIT_TRACKS = ("git-tag", "git-tag-pin", "git-commit", "git-vcs")
-UPDATE_TRACKS = ("aur", *REGISTRY_KINDS, *GIT_TRACKS)
+RELEASE_TRACK = "release-asset"
+UPDATE_TRACKS = ("aur", *REGISTRY_KINDS, *GIT_TRACKS, RELEASE_TRACK)
 ON_UPDATE = ("pull-request", "issue", "none")
 DEFAULT_SCHEDULE = "0 0,12 * * *"
 DEFAULT_TIMEZONE = "Asia/Shanghai"
@@ -81,7 +82,18 @@ class GitUpdate:
     on_update: str = "pull-request"
 
 
-UpdateSource = AurMirror | WorkflowUpdate | ManualUpdate | GitUpdate
+@dataclass(frozen=True)
+class ReleaseAssetUpdate:
+    """A GitHub-release asset (prebuilt archive) followed by the updater."""
+
+    git: str
+    asset: str
+    tag_regex: str = ""
+    fields: tuple[tuple[str, str], ...] = ()
+    on_update: str = "pull-request"
+
+
+UpdateSource = AurMirror | WorkflowUpdate | ManualUpdate | GitUpdate | ReleaseAssetUpdate
 
 
 @dataclass(frozen=True)
@@ -288,6 +300,42 @@ def read_update(path: Path) -> tuple[UpdateSource | None, str | None, list[str]]
                 errors.append(f"{path.name}: invalid tag_pattern: {exc}")
         if git:
             update = GitUpdate(track, git, tag_pattern, pkgver_from, on_update)
+    elif track == RELEASE_TRACK:
+        git = field("git", required=True)
+        asset = field("asset", required=True)
+        tag_regex = field("tag_regex")
+        on_update = field("on_update", "pull-request") or "pull-request"
+        if on_update not in ON_UPDATE:
+            errors.append(f"{path.name}: on_update must be one of {', '.join(ON_UPDATE)}")
+        if asset:
+            try:
+                compiled = re.compile(asset)
+            except re.error as exc:
+                errors.append(f"{path.name}: invalid asset regex: {exc}")
+            else:
+                if compiled.groupindex.get("version") is None and not tag_regex:
+                    pass  # pkgver may come from the tag via the default tag_regex
+        if tag_regex:
+            try:
+                re.compile(tag_regex)
+            except re.error as exc:
+                errors.append(f"{path.name}: invalid tag_regex: {exc}")
+        fields_raw = data.get("fields", {})
+        fields: tuple[tuple[str, str], ...] = ()
+        if not isinstance(fields_raw, dict):
+            errors.append(f"{path.name}: fields must be a table of PKGBUILD variable -> asset regex group")
+        else:
+            pairs = []
+            for variable, group in fields_raw.items():
+                if not isinstance(variable, str) or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", variable):
+                    errors.append(f"{path.name}: invalid fields key {variable!r}")
+                elif not isinstance(group, str) or not group:
+                    errors.append(f"{path.name}: fields[{variable!r}] must be a non-empty group name")
+                else:
+                    pairs.append((variable, group))
+            fields = tuple(pairs)
+        if git and asset:
+            update = ReleaseAssetUpdate(git, asset, tag_regex, fields, on_update)
     else:
         errors.append(f"{path.name}: track must be one of {', '.join(UPDATE_TRACKS)} (got {track!r})")
     return update, strategy, errors

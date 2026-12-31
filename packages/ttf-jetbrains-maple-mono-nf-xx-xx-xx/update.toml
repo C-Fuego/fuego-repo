@@ -1,3 +1,4 @@
-track = "workflow"
-workflow = ".github/workflows/sync-release-assets.yml"
+track = "release-asset"
+git = "https://github.com/SpaceTimee/Fusion-JetBrainsMapleMono"
+asset = '^JetBrainsMapleMono-NF-XX-XX-XX\.zip$'
 strategy = "data"
