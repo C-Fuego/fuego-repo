@@ -26,17 +26,24 @@ packages=""
 # token, API error) returns 1 so the caller dispatches as usual: a duplicate
 # run is cheaper than a missed rebuild.
 build_queue_active() {
-    local repo="$1" packages="$2" window runs run_id _status pkg status
+    local repo="$1" packages="$2" window runs run_id _status run_head head pkg status
     [[ -n "${GH_TOKEN:-${GITHUB_TOKEN:-}}" ]] || return 1
     command -v gh >/dev/null 2>&1 || return 1
+    # Only a build of the *same commit* counts as covering this request. An
+    # in-flight build of an older commit does not contain the change being
+    # dispatched (this is what makes an AUR sync of a new PKGBUILD safe: the
+    # previous build's SHA differs, so it is not treated as a duplicate).
+    head="${BUILD_QUEUE_HEAD_SHA:-$(git rev-parse HEAD 2>/dev/null || true)}"
+    [[ -n "$head" ]] || return 1
     window="${BUILD_QUEUE_WINDOW:-86400}"
     runs="$(gh api "repos/${repo}/actions/workflows/build.yml/runs?per_page=20" \
         --jq ".workflow_runs[]
               | select((.created_at | fromdateiso8601) >= (now - ${window}))
-              | [.id, .status] | @tsv" 2>/dev/null)" || return 1
+              | [.id, .status, .head_sha] | @tsv" 2>/dev/null)" || return 1
     [[ -n "$runs" ]] || return 1
-    while IFS=$'\t' read -r run_id _status; do
+    while IFS=$'\t' read -r run_id _status run_head; do
         [[ -n "$run_id" ]] || continue
+        [[ "$run_head" == "$head" ]] || continue
         while IFS=$'\t' read -r pkg status; do
             [[ -n "$pkg" ]] || continue
             case "$status" in

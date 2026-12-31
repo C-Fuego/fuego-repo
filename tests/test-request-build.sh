@@ -16,7 +16,7 @@ printf '%s\n' "$*" >> "$MOCK_LOG"
 case "${1:-}" in
   api)
     case "$2" in
-      */workflows/build.yml/runs*) printf '7\tin_progress\n' ;;
+      */workflows/build.yml/runs*) printf '7\tin_progress\tsha-abc\n' ;;
       */runs/7/jobs*) printf 'demo\tin_progress\nother\tcompleted\n' ;;
       *) exit 1 ;;
     esac
@@ -29,12 +29,51 @@ chmod +x "$tmp/bin/gh"
 
 printf '%s\n' 'request-build: a package already queued is skipped'
 : >"$log"
-out="$(GH_TOKEN=x GITHUB_REPOSITORY=o/r PATH="$tmp/bin:$PATH" bash "$script" demo)"
+out="$(GH_TOKEN=x GITHUB_REPOSITORY=o/r BUILD_QUEUE_HEAD_SHA=sha-abc PATH="$tmp/bin:$PATH" bash "$script" demo)"
 grep -q 'skipping dispatch' <<<"$out" || { printf 'FAIL: queued package was not skipped: %s\n' "$out" >&2; exit 1; }
 if grep -q '^workflow run' "$log"; then
     printf 'FAIL: a duplicate dispatch was issued\n' >&2
     exit 1
 fi
+
+printf '%s\n' 'request-build: an in-flight build of another commit does not suppress dispatch'
+: >"$log"
+cat >"$tmp/bin/gh2" <<'MOCK2'
+#!/usr/bin/env bash
+printf '%s\n' "$*" >> "$MOCK_LOG"
+case "${1:-}" in
+  api)
+    case "$2" in
+      */workflows/build.yml/runs*) printf '7\tin_progress\tsha-old\n' ;;
+      *) exit 1 ;;
+    esac
+    ;;
+  workflow) exit 0 ;;
+  *) exit 1 ;;
+esac
+MOCK2
+chmod +x "$tmp/bin/gh2"
+GH_TOKEN=x GITHUB_REPOSITORY=o/r BUILD_QUEUE_HEAD_SHA=sha-new PATH="$tmp/bin:$PATH" \
+  bash -c "cp '$tmp/bin/gh2' '$tmp/bin/gh' && exec '$script' demo"
+grep -q '^workflow run build.yml .* -f packages=demo' "$log" \
+  || { printf 'FAIL: a build of an older commit suppressed the dispatch\n' >&2; exit 1; }
+# restore the default mock for the remaining cases
+cat >"$tmp/bin/gh" <<'MOCK'
+#!/usr/bin/env bash
+printf '%s\n' "$*" >> "$MOCK_LOG"
+case "${1:-}" in
+  api)
+    case "$2" in
+      */workflows/build.yml/runs*) printf '7\tin_progress\tsha-abc\n' ;;
+      */runs/7/jobs*) printf 'demo\tin_progress\nother\tcompleted\n' ;;
+      *) exit 1 ;;
+    esac
+    ;;
+  workflow) exit 0 ;;
+  *) exit 1 ;;
+esac
+MOCK
+chmod +x "$tmp/bin/gh"
 
 printf '%s\n' 'request-build: --no-dedupe and flags are passed through'
 : >"$log"
