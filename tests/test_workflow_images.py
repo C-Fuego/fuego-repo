@@ -21,8 +21,11 @@ BUILDER_SETUP = "uses: $/.github/actions/setup-builder"
 BUILDER_OUTPUT = "BUILDER_IMAGE: ${{ steps.builder.outputs.image }}"
 BUILDER_RUN = '\"$BUILDER_IMAGE\"'
 
-# Workflows whose container-based detectors run unattended on cron.
-SCHEDULED_DETECTORS = ("dependency-drift.yml", "maintenance.yml")
+# Workflows whose container-based detectors run unattended on cron. The daily
+# soname re-check that used to live in maintenance.yml was removed because it
+# duplicated dependency-drift.yml (same script, same dispatch), so the ABI watch
+# is now the only unattended container detector.
+SCHEDULED_DETECTORS = ("dependency-drift.yml",)
 
 
 def workflow(name: str) -> str:

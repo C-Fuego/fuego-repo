@@ -2,7 +2,11 @@ name: Full repository install test
 
 on:
   schedule:
-    - cron: "41 6 * * 0"
+    # Monthly: a full install of every published package is expensive (it
+    # downloads the whole repository into a clean container). Weekly added
+    # little over the per-change installation test inside build.yml's publish
+    # job; the monthly pass still catches repository-level drift.
+    - cron: "41 6 1 * *"
   workflow_dispatch:
 
 permissions:

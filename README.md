@@ -92,8 +92,9 @@ PKGBUILD 重新构建，不会直接安装同名预编译包。
 跑不动就报错，不会把「没跑起来」当成「没有漂移」；命中后自动 dispatch 重建
 （带 `bump_pkgrel=true`）并开 / 更新一个 issue。
 
-**Maintenance** 工作流每天 `16:17 UTC` 运行：清理过期 Artifact，并用同一个
-soname 扫描脚本对已发布的包再做一次深度复查，发现依赖过时就自动触发重建。
+**Maintenance** 工作流每天 `16:17 UTC` 运行：清理过期 Artifact、监控 Actions
+缓存用量，并删掉被新 key 取代的旧一代缓存（避免溢出后按最久未用淘汰掉还有用的
+缓存）。soname 复查已统一由每 2 小时的 ABI watch 负责，不再每天重跑一遍。
 
 **Open upstream update pull requests** 工作流每天 `03:41 UTC` 运行
 `scripts/bot/update.py`，处理 `track` 为 `git-tag` / `git-tag-pin` / `git-commit` /
@@ -291,15 +292,14 @@ AUR + 私人仓库包（本机实测约 2 秒），也能发现由传递依赖�
   或比较数为 0，工作流直接失败——「检测器崩了」绝不允许被当成「没有漂移」。
   命中后自动 dispatch 带 `bump_pkgrel=true` 的重建，并开 / 更新一个 issue。
   仍然只有源码树里存在的包会被 dispatch；已下架却还在发布的记为 `ORPHAN`。
-- `maintenance.yml` 每天用同一个 `check-repository-sonames.sh` 再做一次深度
-  复查（同时清理过期 Artifact）。缓存逼近 10 GiB 时，
-  `maintenance.yml` 还会删掉被新 key 取代的旧一代 Actions 缓存
-  （`scripts/prune-actions-caches.sh`，每个 family 只留最新），避免溢出后
-  GitHub 按最久未用淘汰掉还有用的缓存。来自 chaotic-aur / archlinuxcn / arch4edu /
-  AUR 的库由包自己在 `packages/<包>/.rebuild-on` 里声明（`soname libshine.so.3
-  shine`），声明只对该包放行——没有全局白名单，全局名单会连带掩盖别的包缺同一个
-  库；声明了却不再被 NEEDED 的名字判为过期声明（`STALE-DECLARATION`，退出码 4），
-  而不是继续豁免。
+- `maintenance.yml` 每天清理过期 Artifact、监控缓存用量，并删掉被新 key 取代的
+  旧一代 Actions 缓存（`scripts/prune-actions-caches.sh`，每个 family 只留最新），
+  避免逼近 10 GiB 后 GitHub 按最久未用淘汰掉还有用的缓存。soname 复查只在
+  ABI watch（每 2 小时）里做，不再每天重复一遍。来自 chaotic-aur / archlinuxcn /
+  arch4edu / AUR 的库由包自己在 `packages/<包>/.rebuild-on` 里声明
+  （`soname libshine.so.3 shine`），声明只对该包放行——没有全局白名单；声明了却
+  不再被 NEEDED 的名字判为过期声明（`STALE-DECLARATION`，退出码 4），只报
+  `::error::` 注解而不中止流程。
 
 `dependency-drift.yml` 比对的是 `<version>-<pkgrel>`（依赖只是重打包也可能换
 SONAME），对象既有当前 `.SRCINFO` 里的依赖，也有 `.rebuild-on` 里 `package <名字>`
