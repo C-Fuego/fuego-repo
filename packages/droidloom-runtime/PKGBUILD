@@ -9,13 +9,19 @@
 
 pkgname=droidloom-runtime
 pkgver=0.1.0
-pkgrel=64
+pkgrel=65
 pkgdesc='Android applications in native Wayland windows'
 arch=('x86_64')
 url='https://github.com/denialwm/droidloom'
 license=('GPL-3.0-or-later')
-depends=("droidloom-image=${pkgver}-${pkgrel}"
-         glibc gcc-libs mesa libdrm wayland libxkbcommon libpipewire pipewire
+# droidloom-image is published with the upstream pkgrel (64), which no longer
+# tracks this package's pkgrel: the dependency is written as a literal so a
+# metadata-only rebuild here does not ask for a droidloom-image that does not
+# exist. Upstream packaging/arch/PKGBUILD.in now depends on libgcc, not the
+# gcc-libs metapackage that gcc 16 replaces with per-library packages.
+_image_version=0.1.0-64
+depends=("droidloom-image=${_image_version}"
+         glibc libgcc mesa libdrm wayland libxkbcommon libpipewire pipewire
          systemd polkit util-linux e2fsprogs iproute2 nftables iptables
          android-tools vulkan-icd-loader tar zstd)
 optdepends=('wireplumber: automatic host audio routing (or another PipeWire session manager)')

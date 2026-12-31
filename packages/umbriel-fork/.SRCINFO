@@ -1,7 +1,7 @@
 pkgbase = umbriel-fork
 	pkgdesc = Umbriel Wayland compositor with the C-Fuego agent seat and shake-to-enlarge cursor
 	pkgver = 0.1.0.r262.dc5c86f
-	pkgrel = 15
+	pkgrel = 16
 	url = https://github.com/C-Fuego/umbriel
 	arch = x86_64
 	license = MIT
@@ -11,7 +11,8 @@ pkgbase = umbriel-fork
 	makedepends = pkgconf
 	makedepends = wayland-protocols>=1.47
 	depends = cairo
-	depends = gcc-libs
+	depends = libgcc
+	depends = libstdc++
 	depends = glibc
 	depends = jemalloc
 	depends = lcms2

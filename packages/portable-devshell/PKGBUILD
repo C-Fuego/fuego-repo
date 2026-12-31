@@ -19,7 +19,7 @@
 
 pkgname=portable-devshell
 pkgver=1.4.1
-pkgrel=1
+pkgrel=2
 pkgdesc='Unified local, SSH, container and reverse-connection execution environment for AI clients and developers'
 arch=('x86_64')
 url='https://github.com/Aromatic05/portable-devshell'
@@ -31,7 +31,10 @@ depends=(
   'nodejs>=24'
   # worker 是 musl 静态链接，不需要 libc 的运行时；node 本体仍然要。
   'glibc'
-  'gcc-libs'
+  # node 本体 NEEDED libstdc++.so.6 与 libgcc_s.so.1（worker 是 musl 静态，
+  # 不需要）；gcc-libs 在被 libgcc/libstdc++ 等替换，这里直接依赖拆分包。
+  'libstdc++'
+  'libgcc'
 )
 
 makedepends=(
