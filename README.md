@@ -292,7 +292,10 @@ AUR + 私人仓库包（本机实测约 2 秒），也能发现由传递依赖�
   命中后自动 dispatch 带 `bump_pkgrel=true` 的重建，并开 / 更新一个 issue。
   仍然只有源码树里存在的包会被 dispatch；已下架却还在发布的记为 `ORPHAN`。
 - `maintenance.yml` 每天用同一个 `check-repository-sonames.sh` 再做一次深度
-  复查（同时清理过期 Artifact）。来自 chaotic-aur / archlinuxcn / arch4edu /
+  复查（同时清理过期 Artifact）。缓存逼近 10 GiB 时，
+  `maintenance.yml` 还会删掉被新 key 取代的旧一代 Actions 缓存
+  （`scripts/prune-actions-caches.sh`，每个 family 只留最新），避免溢出后
+  GitHub 按最久未用淘汰掉还有用的缓存。来自 chaotic-aur / archlinuxcn / arch4edu /
   AUR 的库由包自己在 `packages/<包>/.rebuild-on` 里声明（`soname libshine.so.3
   shine`），声明只对该包放行——没有全局白名单，全局名单会连带掩盖别的包缺同一个
   库；声明了却不再被 NEEDED 的名字判为过期声明（`STALE-DECLARATION`，退出码 4），

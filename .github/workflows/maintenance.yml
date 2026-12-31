@@ -121,6 +121,22 @@ jobs:
             printf 'Cache usage is below the 80%% alert threshold.\n' >> "$GITHUB_STEP_SUMMARY"
           fi
 
+  prune-caches:
+    name: Prune superseded Actions caches
+    permissions:
+      actions: write
+      contents: read
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout (for the pruning script)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Delete older cache generations
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/prune-actions-caches.sh --repo "$GITHUB_REPOSITORY" --apply
+
   check-sonames:
     permissions:
       actions: write
@@ -213,7 +229,7 @@ jobs:
 
   notify:
     name: Notify failure or recovery
-    needs: [clean-artifacts, refresh-chroot-baseline, cache-usage, check-sonames]
+    needs: [clean-artifacts, refresh-chroot-baseline, cache-usage, prune-caches, check-sonames]
     if: ${{ always() }}
     runs-on: ubuntu-24.04
     permissions:
