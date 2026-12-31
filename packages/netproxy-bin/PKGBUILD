@@ -17,6 +17,13 @@ depends=(
   zlib zstd
   libx11 libxext libxi libxrender libxtst
   fontconfig freetype2 libglvnd
+  # The payload NEEDs these directly and they are not JVM-internal: the bundled
+  # JRE's libjsound.so links libasound.so.2, and libawt_wlawt.so links
+  # libxkbcommon.so.0 plus libwayland-client/-cursor.so.0. Upstream's Debian
+  # control lists the equivalents (libasound2 comes in with the jre, libx11-6
+  # and friends are explicit), so these are real runtime dependencies rather
+  # than bundled-runtime noise.
+  alsa-lib libxkbcommon wayland
 )
 provides=('netproxy')
 options=('!strip' '!debug')
