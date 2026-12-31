@@ -249,7 +249,8 @@ dispatch_once() {
     --repo "$GITHUB_REPOSITORY" \
     -f packages="$packages" \
     -f make_jobs=4 \
-    -f bump_pkgrel=true; then
+    -f bump_pkgrel=true \
+    -f allow_partial_publish=true; then
     return 0
   fi
   if rebuild_is_queued "$packages"; then

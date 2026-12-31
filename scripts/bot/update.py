@@ -459,11 +459,25 @@ def patch_srcinfo(text: str, edits: list[tuple[str, str]], old_commit: str = "")
     ``tests/test_bot_update.py`` checks that both paths agree.
     """
     for field_name, new_value in edits:
-        if field_name in ("pkgver", "pkgrel"):
-            text, count = re.subn(rf"(?m)^(\t{field_name} = ).*$",
+        if field_name == "pkgver":
+            previous = re.search(r"(?m)^\tpkgver = (.+)$", text)
+            text, count = re.subn(r"(?m)^(\tpkgver = ).*$",
                                   lambda m, v=new_value: m.group(1) + v, text, count=1)
             if count != 1:
-                raise ValueError(f".SRCINFO has no {field_name} line to update")
+                raise ValueError(".SRCINFO has no pkgver line to update")
+            if previous and previous.group(1) != new_value:
+                old_version = previous.group(1)
+                lines = []
+                for line in text.splitlines(keepends=True):
+                    if line.startswith("\tsource = ") and old_version in line:
+                        line = line.replace(old_version, new_value)
+                    lines.append(line)
+                text = "".join(lines)
+        elif field_name == "pkgrel":
+            text, count = re.subn(rf"(?m)^(\tpkgrel = ).*$",
+                                  lambda m, v=new_value: m.group(1) + v, text, count=1)
+            if count != 1:
+                raise ValueError(".SRCINFO has no pkgrel line to update")
         elif field_name == "_commit":
             # `source = name::git+URL#commit=<old>`; the old value is whatever the
             # PKGBUILD pinned before (HEAD for a floating pin).

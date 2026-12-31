@@ -7,7 +7,7 @@ pkgbase = ttf-jetbrains-maple-mono-nf-xx-xx-xx
 	license = OFL
 	provides = ttf-jetbrains-maple-mono
 	conflicts = ttf-jetbrains-maple-mono
-	source = JetBrainsMapleMono-NF-XX-XX-XX.zip::https://github.com/SpaceTimee/Fusion-JetBrainsMapleMono/releases/download/1.2304.80/JetBrainsMapleMono-NF-XX-XX-XX.zip
+	source = JetBrainsMapleMono-NF-XX-XX-XX-1.2304.80.zip::https://github.com/SpaceTimee/Fusion-JetBrainsMapleMono/releases/download/1.2304.80/JetBrainsMapleMono-NF-XX-XX-XX.zip
 	sha256sums = 5412e33743ce228ec7656ab56d265c1bdfbdd4a196878daa6d906adc2129cd7d
 
 pkgname = ttf-jetbrains-maple-mono-nf-xx-xx-xx

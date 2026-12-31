@@ -143,8 +143,18 @@ def main(argv: list[str]) -> int:
             raise ValueError(f"PKGBUILD source does not use ${{{name}}}")
 
     # .SRCINFO: rewrite pkgver, the (single) release-asset source line, and the checksum.
+    # The local source filename comes from the PKGBUILD declaration (which may
+    # carry the version, e.g. name-${pkgver}.zip), not from the remote asset name.
+    src_match = re.search(r"(?m)^source=\(\"?([^\"\s:]+)::https://github\.com/[^\"\s]+/releases/download/", pkgbuild)
+    if not src_match:
+        raise ValueError("cannot read the release-asset source filename from PKGBUILD")
+    local_name = src_match.group(1)
+    for name, value in desired.items():
+        local_name = local_name.replace(f"${{{name}}}", value)
+    if "$" in local_name:
+        raise ValueError(f"unexpanded variable in PKGBUILD source filename: {local_name!r}")
     new_srcinfo = set_srcinfo_var(srcinfo, "pkgver", version)
-    source_line = f"\tsource = {asset['name']}::{asset['browser_download_url']}"
+    source_line = f"\tsource = {local_name}::{asset['browser_download_url']}"
     new_srcinfo, count = re.subn(r"(?m)^\tsource = \S+::https://github\.com/[^\s]+/releases/download/[^\s]+$",
                                  lambda _: source_line, new_srcinfo)
     if count != 1:

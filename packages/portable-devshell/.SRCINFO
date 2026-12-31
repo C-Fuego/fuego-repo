@@ -16,7 +16,7 @@ pkgbase = portable-devshell
 	depends = gcc-libs
 	options = !strip
 	options = !debug
-	source = portable-devshell::git+https://github.com/Aromatic05/portable-devshell#tag=v1.3.2
+	source = portable-devshell::git+https://github.com/Aromatic05/portable-devshell#tag=v1.4.1
 	sha256sums = SKIP
 
 pkgname = portable-devshell
