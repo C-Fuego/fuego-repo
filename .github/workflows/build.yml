@@ -51,10 +51,12 @@ permissions:
   contents: read
   packages: read
 
-# Serialise builds on main: two pushes in quick succession (a merged PR right
-# before a sync commit, say) must not compile the same package twice. Never
-# cancel a build that is already in progress — a half-built matrix would leave
-# the publish job in an ambiguous state.
+# Serialise builds on the same ref: two pushes in quick succession (a merged
+# PR right before a sync commit, say) must not compile the same package twice.
+# Runs queue instead of replacing each other — never cancel a build that is
+# already in progress, because a half-built matrix would leave the publish job
+# in an ambiguous state. A manually dispatched build is deduplicated at the
+# dispatch site by scripts/request-build.sh, which checks the jobs API first.
 concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: false
