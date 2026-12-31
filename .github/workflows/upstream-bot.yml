@@ -6,9 +6,8 @@ name: Open upstream update pull requests
 # assigned to the maintainer.  Nothing is merged automatically -- a human
 # reviews every version bump.
 #
-# This complements (does not replace) the .nvchecker.toml issue tracker in
-# upstream-check.yml: that one reports drift as an issue, this one produces a
-# ready-to-merge change.
+# This is the single upstream watcher for every non-AUR track (git-* and the
+# release-asset track): a detected change becomes a ready-to-merge pull request.
 
 on:
   schedule:

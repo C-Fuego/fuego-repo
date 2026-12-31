@@ -11,7 +11,6 @@ disagreement as an error:
 
   update sources      declaration vs scripts/check-package-manifests.py
   strategies          declaration vs packages/<name>/.build-strategy (legacy)
-  trackers + baselines  declaration vs scripts/check-upstream-versions.py
 
 Nothing is rewritten and no file is replaced.  The existing scripts keep doing
 the work; this only proves the new reading is the same reading, so it can be a
@@ -39,17 +38,6 @@ def _load_manifest_gate():
 
     path = ROOT / "scripts" / "check-package-manifests.py"
     spec = importlib.util.spec_from_file_location("check_package_manifests", path)
-    module = importlib.util.module_from_spec(spec)
-    assert spec.loader is not None
-    spec.loader.exec_module(module)
-    return module
-
-
-def _load_upstream_checker():
-    import importlib.util
-
-    path = ROOT / "scripts" / "check-upstream-versions.py"
-    spec = importlib.util.spec_from_file_location("check_upstream_versions", path)
     module = importlib.util.module_from_spec(spec)
     assert spec.loader is not None
     spec.loader.exec_module(module)
@@ -126,52 +114,6 @@ def compare_strategies(root: Path, declarations, mismatches):
             )
 
 
-def compare_trackers(root: Path, declarations, mismatches, notes):
-    """Trackers and their baselines must match check-upstream-versions.py exactly."""
-    checker = _load_upstream_checker()
-    try:
-        definitions, baselines = checker.load_definitions(root)
-    except (ValueError, OSError) as exc:
-        mismatches.append(f"check-upstream-versions.py cannot load definitions: {exc}")
-        return
-
-    ours_definitions: dict[str, dict] = {}
-    ours_baselines: dict[str, str] = {}
-    for package in declarations:
-        for tracker in package.trackers:
-            if tracker.name in ours_definitions:
-                mismatches.append(
-                    f"MISMATCH {package.name}: tracker {tracker.name!r} is declared "
-                    "by more than one package"
-                )
-                continue
-            ours_definitions[tracker.name] = tracker.config
-            ours_baselines[tracker.name] = tracker.baseline
-
-    for name in sorted(set(definitions) | set(ours_definitions)):
-        if name not in definitions:
-            mismatches.append(f"MISMATCH tracker {name!r}: declared by the bot only")
-        elif name not in ours_definitions:
-            mismatches.append(f"MISMATCH tracker {name!r}: known to nvchecker only")
-        else:
-            if definitions[name] != ours_definitions[name]:
-                mismatches.append(
-                    f"MISMATCH tracker {name!r}: definition differs "
-                    f"({ours_definitions[name]!r} vs {definitions[name]!r})"
-                )
-            if baselines.get(name) != ours_baselines[name]:
-                mismatches.append(
-                    f"MISMATCH tracker {name!r}: baseline is "
-                    f"{ours_baselines[name]!r} per the declaration and "
-                    f"{baselines.get(name)!r} per nvchecker"
-                )
-
-    notes.append(
-        f"compared {len(definitions)} nvchecker tracker(s) from the existing "
-        f"loader against {len(ours_definitions)} from the bot"
-    )
-
-
 def run(root: Path) -> tuple[list[str], list[str], int]:
     declarations, errors = decl.load_all(root)
     notes: list[str] = []
@@ -189,7 +131,6 @@ def run(root: Path) -> tuple[list[str], list[str], int]:
 
     compare_update_sources(root, declarations, mismatches)
     compare_strategies(root, declarations, mismatches)
-    compare_trackers(root, declarations, mismatches, notes)
 
     tracked = _tracked_packages(root)
     if tracked is not None:

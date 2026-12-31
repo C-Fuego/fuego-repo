@@ -3,19 +3,10 @@
 ``update.toml`` is the authoritative source for the update track and build
 strategy. Packages without it may still use ``.aur-url`` and ``.aur-commit`` or
 ``config/package-updates.txt`` for the update source, and ``.build-strategy``
-for the strategy. Version trackers and rebuild triggers are still read from
-``.nvchecker.toml`` and ``.rebuild-on`` respectively.
+for the strategy. Rebuild triggers are still read from ``.rebuild-on``.
 
-Roles that are easy to conflate are kept apart:
-
-  update        which process refreshes PKGBUILD pkgver (at most one)
-  trackers      which upstream versions the repository watches (zero or more)
-
-The distinction matters for packages that track vendored dependencies:
-those trackers are watched for drift but never update the package on their own.
-Treating those as one list would either lose trackers or claim multiple update
-sources.  `declaration.validate` cross-checks the result against the existing
-readers, so a disagreement is a failing check rather than a silent divergence.
+`declaration.validate` cross-checks the result against the existing readers,
+so a disagreement is a failing check rather than a silent divergence.
 """
 
 from __future__ import annotations
@@ -30,7 +21,6 @@ PACKAGE_ROOT = "packages"
 UPDATE_FILENAME = "update.toml"
 AUR_URL_FILENAME = ".aur-url"
 AUR_COMMIT_FILENAME = ".aur-commit"
-NVCHECKER_FILENAME = ".nvchecker.toml"
 BUILD_STRATEGY_FILENAME = ".build-strategy"
 REBUILD_ON_FILENAME = ".rebuild-on"
 REGISTRY_PATH = Path("config/package-updates.txt")
@@ -52,16 +42,6 @@ PKGVER_FUNCTION = re.compile(
     r"^[ \t]*(?:function[ \t]+)?pkgver[ \t]*\([ \t]*\)\s*\{", re.MULTILINE
 )
 VERSION_CONSTRAINT = re.compile(r"[<>=].*$")
-
-#: Reserved nvchecker tables that are this repository's own extension, not
-#: upstream definitions.  See scripts/check-upstream-versions.py.
-NVCHECKER_RESERVED = ("__config__", "__baselines__")
-
-#: A baseline expressed as a reference into the package directory rather than a
-#: literal version (again this repository's extension).
-PKGVAR_BASELINE = "pkgvar:"
-PIN_BASELINE = "pin:"
-
 
 class DeclarationError(RuntimeError):
     """A package's declaration cannot be read at all (not merely suspect)."""
@@ -105,29 +85,6 @@ UpdateSource = AurMirror | WorkflowUpdate | ManualUpdate | GitUpdate
 
 
 @dataclass(frozen=True)
-class Tracker:
-    """One nvchecker definition, plus the baseline it is compared against.
-
-    `name` is the nvchecker table name, which is *not* necessarily the package
-    name: a package can watch a vendored dependency under its own upstream
-    name.  `config` is the definition verbatim so that regenerating the TOML is
-    byte-exact.
-    """
-
-    name: str
-    config: dict
-    baseline: str
-    #: Set when the baseline comes from a `pkgvar:`/`pin:` reference rather
-    #: than from the package's own pkgver.
-    baseline_reference: str | None = None
-
-    @property
-    def is_package_version(self) -> bool:
-        """True when this tracker's baseline is the package's own pkgver."""
-        return self.baseline_reference is None
-
-
-@dataclass(frozen=True)
 class RebuildTrigger:
     kind: str
     name: str
@@ -140,7 +97,6 @@ class PackageDeclaration:
     directory: Path
     build_strategy: str
     update: UpdateSource | None
-    trackers: tuple[Tracker, ...] = ()
     rebuild_on: tuple[RebuildTrigger, ...] = ()
     pkgver: str | None = None
     pkgrel: str | None = None
@@ -149,14 +105,6 @@ class PackageDeclaration:
     @property
     def strategy(self) -> str:
         return self.build_strategy
-
-    @property
-    def package_version_tracker(self) -> Tracker | None:
-        """The tracker whose baseline is this package's own version, if any."""
-        for tracker in self.trackers:
-            if tracker.is_package_version:
-                return tracker
-        return None
 
     @property
     def is_pinned(self) -> bool:
@@ -427,100 +375,6 @@ def read_pkgbuild_variable(package_dir: Path, variable: str) -> str | None:
     return match.group(1) if match else None
 
 
-#: A git source reported by nvchecker with use_commit is a full hash, and the
-#: repository's definition truncates it to 7 characters.  The baseline has to
-#: be truncated the same way or the comparison never matches.
-_GIT_HASH_TAIL = re.compile(r"([0-9a-f]{7,})$")
-_GIT_PKGVER_SUFFIX = re.compile(r"\.g([0-9a-f]{7,})$")
-
-
-def _resolve_baseline(package_dir: Path, name: str, reference: str,
-                      config: dict) -> tuple[str | None, str, list[str]]:
-    """Turn a `pkgvar:`/`pin:` baseline reference into a concrete version."""
-    source_path = package_dir / NVCHECKER_FILENAME
-    if reference.startswith(PKGVAR_BASELINE):
-        variable = reference[len(PKGVAR_BASELINE):]
-        value = read_pkgbuild_variable(package_dir, variable)
-        if value is None:
-            return None, reference, [
-                f"{source_path.name}: baseline {reference} not found in PKGBUILD"
-            ]
-    elif reference.startswith(PIN_BASELINE):
-        pin_name = reference[len(PIN_BASELINE):]
-        pin_path = package_dir / pin_name
-        try:
-            lines = _read_text(pin_path).strip().splitlines()
-            value = lines[0].strip()
-        except (OSError, IndexError):
-            return None, reference, [
-                f"{source_path.name}: baseline {reference} is unreadable or empty"
-            ]
-    else:
-        return reference, "", []
-
-    if config.get("source") == "git" and config.get("use_commit"):
-        match = _GIT_HASH_TAIL.search(value)
-        if not match:
-            return None, reference, [
-                f"{source_path.name}: baseline {reference} ({value!r}) is not a git commit"
-            ]
-        value = match.group(1)[:7]
-    return value, reference, []
-
-
-def read_trackers(package_dir: Path) -> tuple[tuple[Tracker, ...], list[str]]:
-    """Read .nvchecker.toml into Tracker objects with resolved baselines."""
-    path = package_dir / NVCHECKER_FILENAME
-    if not path.is_file():
-        return (), []
-    errors: list[str] = []
-    try:
-        data = tomllib.loads(_read_text(path))
-    except tomllib.TOMLDecodeError as exc:
-        return (), [f"{path.name}: {exc}"]
-
-    explicit = data.get("__baselines__", {}) or {}
-    if not isinstance(explicit, dict):
-        return (), [f"{path.name}: __baselines__ must be a table"]
-
-    pkgver = pkgver_from_pkgbuild(package_dir / "PKGBUILD")
-    trackers: list[Tracker] = []
-    for name, config in data.items():
-        if name in NVCHECKER_RESERVED:
-            continue
-        if not isinstance(config, dict):
-            errors.append(f"{path.name}: {name!r} is not a table")
-            continue
-        if name in explicit:
-            baseline, reference, problems = _resolve_baseline(
-                package_dir, name, str(explicit[name]), config
-            )
-            errors.extend(problems)
-            if baseline is None:
-                continue
-            trackers.append(Tracker(name, config, baseline, reference))
-            continue
-
-        # No explicit baseline: it is the package's own pkgver.
-        if pkgver is None:
-            errors.append(
-                f"{path.name}: {name!r} has no baseline and the PKGBUILD derives "
-                "pkgver(), so there is nothing to compare against"
-            )
-            continue
-        baseline = pkgver
-        if config.get("source") == "git" and config.get("use_commit"):
-            match = _GIT_PKGVER_SUFFIX.search(pkgver)
-            if not match:
-                errors.append(
-                    f"{path.name}: git pkgver {pkgver!r} has no .g<sha> suffix"
-                )
-                continue
-            baseline = match.group(1)[:7]
-        trackers.append(Tracker(name, config, baseline))
-    return tuple(trackers), errors
-
-
 def read_rebuild_on(path: Path) -> tuple[tuple[RebuildTrigger, ...], list[str]]:
     """Read .rebuild-on: `soname <soname> <provider>` / `package <name>`."""
     if not path.is_file():
@@ -595,9 +449,6 @@ def read_package(package_dir: Path, registry: dict[str, tuple[str, str]]) -> Pac
         if update is None:
             errors.append("no update source declared")
 
-    trackers, tracker_errors = read_trackers(package_dir)
-    errors.extend(tracker_errors)
-
     triggers, trigger_errors = read_rebuild_on(package_dir / REBUILD_ON_FILENAME)
     errors.extend(trigger_errors)
 
@@ -612,30 +463,11 @@ def read_package(package_dir: Path, registry: dict[str, tuple[str, str]]) -> Pac
     if strategy == "binary" and PKGVER_FUNCTION.search(build_text):
         errors.append("strategy 'binary' must not use pkgver()")
 
-    # A tracker whose baseline is the package's own version has to agree with it.
-    # For a git source the comparison happens on a truncated commit, not on the
-    # full pkgver ("0.10.0.r0.g01bc7cc" is compared as "01bc7cc"), so apply the
-    # same projection before calling them different.
-    if pkgver is not None:
-        for tracker in trackers:
-            if not tracker.is_package_version:
-                continue
-            expected = pkgver
-            if tracker.config.get("source") == "git" and tracker.config.get("use_commit"):
-                match = _GIT_PKGVER_SUFFIX.search(pkgver)
-                expected = match.group(1)[:7] if match else pkgver
-            if tracker.baseline != expected:
-                errors.append(
-                    f"tracker {tracker.name!r} compares against {tracker.baseline!r} "
-                    f"but the package declares pkgver {pkgver!r}"
-                )
-
     return PackageDeclaration(
         name=name,
         directory=package_dir,
         build_strategy=strategy or "",
         update=update,
-        trackers=trackers,
         rebuild_on=triggers,
         pkgver=pkgver,
         pkgrel=pkgrel,

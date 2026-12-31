@@ -41,7 +41,7 @@ AUR 同步（`sync-aur-packages.sh`）是 per-package 故障隔离的：单包�
 
 ## 上游版本追踪（nvchecker）
 
-`packages/*/.nvchecker.toml`，每文件至少一个 section；`check-upstream-versions.py` 每日汇总跑 nvchecker + nvcmp，`[upstream]` issue 通道提示（开/评论/自动关闭）。
+上游追踪声明写在 `packages/<name>/update.toml`（`track` 为 `aur` / `git-*` / `workflow` / `manual`）；`scripts/bot/update.py` 由 `upstream-bot.yml` 定时运行，检测到变化时开 PR。
 
 - 普通包：基线 = PKGBUILD `pkgver`（git source 且 `use_commit` 时取 `.g<sha>` 短哈希）；
 - **vendored 依赖**（可选）：`__baselines__` 表给显式基线，支持 `pin:<文件>` 与 `pkgvar:<VAR>`，用于「上游版本不来自本条 PKGBUILD 的 pkgver」的情况。git source 的显式基线同样截短 7 位，否则 nvcmp 恒报更新；
