@@ -18,8 +18,8 @@
 #   /usr/bin/devshell               包装脚本，注入 worker 路径后 exec node
 
 pkgname=portable-devshell
-pkgver=1.4.1
-pkgrel=2
+pkgver=1.4.2
+pkgrel=1
 pkgdesc='Unified local, SSH, container and reverse-connection execution environment for AI clients and developers'
 arch=('x86_64')
 url='https://github.com/Aromatic05/portable-devshell'
